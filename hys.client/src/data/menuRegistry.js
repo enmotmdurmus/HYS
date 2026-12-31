@@ -14,6 +14,7 @@ export const MATERIAL_DEFINITION_SCREENS = [
     { id: 'material-special-codes', label: '06 ÖzelKod Tanımları', permission: 'items.menu', ready: true, favorite: true, aliases: ['özel kod tanımları', 'özel kod'] },
     { id: 'material-recipes', label: '07 Reçete Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['reçete listesi', 'malzeme reçeteleri'] },
     { id: 'material-types', label: '08 Malzeme Türü Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['malzeme türleri', 'malzeme türü'] },
+    { id: 'material-categories', label: '09 Kategori Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['kategori listesi', 'malzeme kategorileri', 'kategori tanımları'] },
     { id: 'material-units', label: '10 Birim Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['birim listesi', 'birimler'] },
     { id: 'currency-units', label: '11 Para Birim Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['para birimleri', 'para birimi'] },
     { id: 'material-unit-prices', label: '13 Malzeme Birim Fiyat Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['malzeme birim fiyat', 'birim fiyat listesi'] },

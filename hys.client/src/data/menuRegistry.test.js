@@ -30,6 +30,7 @@ test('Malzeme menu exposes the screenshot navigation labels', () => {
         '06 ÖzelKod Tanımları',
         '07 Reçete Listesi',
         '08 Malzeme Türü Listesi',
+        '09 Kategori Listesi',
         '10 Birim Listesi',
         '11 Para Birim Listesi',
         '13 Malzeme Birim Fiyat Listesi',
@@ -61,6 +62,8 @@ test('Malzeme definitions expose implemented list screens and keep reports plann
     assert.equal(warehouse.ready, true);
     const materialTypes = MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === 'material-types');
     assert.equal(materialTypes.ready, true);
+    const materialCategories = MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === 'material-categories');
+    assert.equal(materialCategories.ready, true);
     const materialScopes = MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === 'material-scopes');
     assert.equal(materialScopes.ready, true);
     const materialGroups = MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === 'material-groups');
@@ -72,7 +75,7 @@ test('Malzeme definitions expose implemented list screens and keep reports plann
     for (const screenId of ['material-special-codes', 'material-units', 'currency-units', 'material-unit-prices']) {
         assert.equal(MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === screenId)?.ready, true);
     }
-    assert.equal(MATERIAL_DEFINITION_SCREENS.filter((screen) => screen.ready).length, 10);
+    assert.equal(MATERIAL_DEFINITION_SCREENS.filter((screen) => screen.ready).length, 11);
     assert.equal(reports.screens[0].ready, false);
 });
 
@@ -98,6 +101,7 @@ test('Registered ready screens have route or interaction handlers outside Malzem
         'finance-status-definitions',
         'material-recipes',
         'material-special-codes',
+        'material-categories',
         'material-units',
         'currency-units',
         'material-unit-prices',
@@ -126,7 +130,7 @@ test('Registered ready screens have route or interaction handlers outside Malzem
     const readyOutsideMalzeme = getMenuScreens().filter((screen) =>
         screen.ready === true &&
         !['items', 'stock-movements', 'warehouses', 'material-scopes', 'material-groups', 'material-subgroups',
-            'material-special-codes', 'material-recipes', 'material-types', 'material-units',
+            'material-special-codes', 'material-recipes', 'material-types', 'material-categories', 'material-units',
             'currency-units', 'material-unit-prices', 'material-reports'].includes(screen.id) &&
         screen.id !== 'home'
     );

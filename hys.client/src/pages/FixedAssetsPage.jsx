@@ -1,6 +1,6 @@
 import { apiFetch, localizeApiMessage } from '../apiClient';
 import DefinitionExcelTransfer from '../components/DefinitionExcelTransfer';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PaginationBar, { SortableTh } from '../components/PaginationBar';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
 import ListToolbarCount from '../components/ListToolbarCount';
@@ -63,6 +63,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    const attachmentSaveRef = useRef(null);
     const [columnWidths, setColumnWidths] = useTablePreferences('fixed-assets', DEFAULT_WIDTHS);
     const [hiddenColumns, setHiddenColumns] = useState(() => {
         try { return JSON.parse(localStorage.getItem('hys-hidden-columns-fixed-assets')) || []; } catch { return []; }
@@ -161,6 +162,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                 const rawMessage = typeof details === 'string' ? details : details.title || Object.values(details.errors || {}).flat().join(' ') || 'Demirbaş kaydedilemedi.';
                 throw new Error(localizeApiMessage(rawMessage, 'Demirbaş kaydedilemedi.'));
             }
+            if (editingId !== null) await attachmentSaveRef.current?.();
             setModalOpen(false); setMessage(editingId ? 'Demirbaş güncellendi.' : 'Demirbaş eklendi.'); await fetchAssets();
         } catch (saveError) { setError(saveError.message); }
     };
@@ -275,7 +277,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                     <label style={{ display: 'block', marginTop: '12px', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Açıklama<textarea value={form.description || ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, resize: 'vertical' }} /></label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0 8px' }}><input type="checkbox" checked={!!form.requiresMaintenance} onChange={(event) => setForm((current) => ({ ...current, requiresMaintenance: event.target.checked }))} /> Bakım gerektirir; İş Emri varlık listesinde göster</label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '8px 0 14px' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Aktif</label>
-                    {editingId && <EntityAttachments entityType="assets" entityId={editingId} permissionModule="fixed-assets" embedded />}
+                    {editingId && <EntityAttachments entityType="assets" entityId={editingId} permissionModule="fixed-assets" embedded onSaveRef={attachmentSaveRef} />}
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setModalOpen(false)}>İptal</ActionButton><button type="submit" style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>Kaydet</button></div>
                 </form>

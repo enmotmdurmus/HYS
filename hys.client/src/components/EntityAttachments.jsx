@@ -14,6 +14,15 @@ const formatFileSize = (bytes) => {
     return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 };
 
+const startDownload = (url, fileName) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+};
+
 function EntityAttachments({ entityType, entityId, permissionModule, embedded = false, onSaveRef }) {
     const [attachments, setAttachments] = useState([]);
     const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
@@ -172,6 +181,24 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
         }
     };
 
+    const downloadAttachment = async (attachment) => {
+        setBusy(true);
+        showError('');
+        let objectUrl;
+        try {
+            const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
+            if (!response.ok) throw new Error(await readApiError(response, 'Dosya indirilemedi.'));
+            objectUrl = URL.createObjectURL(await response.blob());
+            startDownload(objectUrl, attachment.fileName);
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        } catch (downloadError) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            showError(downloadError.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const removePendingUpload = (uploadId) => {
         const nextUploads = pendingUploadsRef.current.filter((upload) => upload.id !== uploadId);
         pendingUploadsRef.current = nextUploads;
@@ -257,7 +284,7 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                     objectUrl = URL.createObjectURL(blob);
                     content = { kind: 'download', url: objectUrl };
                 }
-            } else if ((extension === 'docx' || isZipDocument) && blob.size > 0) {
+            } else if ((extension === 'docx' || (extension === 'doc' && isZipDocument)) && blob.size > 0) {
                 const mammoth = await import('mammoth/mammoth.browser');
                 const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
                 const document = new DOMParser().parseFromString(result.value, 'text/html');
@@ -360,6 +387,17 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                                 >
                                     Dosyayı görüntüle
                                 </ActionButton>
+                                <ActionButton
+                                    action="download"
+                                    variant="secondary"
+                                    iconOnly
+                                    title="İndir"
+                                    aria-label={`İndir: ${attachment.fileName}`}
+                                    disabled={busy}
+                                    onClick={() => downloadAttachment(attachment)}
+                                >
+                                    İndir
+                                </ActionButton>
                                 {canUpdate && <ActionButton action="edit" variant="secondary" disabled={busy || attachment.isDefault} onClick={() => chooseDefault(attachment.id)}>Varsayılan seç</ActionButton>}
                                 {canDelete && <ActionButton action={onSaveRef && pendingDeleteIds.includes(attachment.id) ? 'cancel' : 'delete'} variant="secondary" disabled={busy} onClick={() => deleteAttachment(attachment.id)}>{onSaveRef && pendingDeleteIds.includes(attachment.id) ? 'Silme işlemini geri al' : 'Sil'}</ActionButton>}
                             </li>
@@ -410,6 +448,16 @@ function AttachmentPreview({ preview, onClose, onSelectSheet }) {
             <section role="dialog" aria-modal="true" aria-labelledby="attachment-preview-title" style={{ display: 'flex', flexDirection: 'column', width: 'min(1000px, 96vw)', height: 'min(88vh, 900px)', padding: '18px', borderRadius: '10px', background: '#fff', color: '#1e293b', boxShadow: '0 12px 40px #0003' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '12px', borderBottom: '1px solid #e2e8f0' }}>
                     <h2 id="attachment-preview-title" style={{ flex: 1, margin: 0, fontSize: '17px', overflowWrap: 'anywhere' }}>{preview.fileName}</h2>
+                    <ActionButton
+                        action="download"
+                        variant="secondary"
+                        iconOnly
+                        title="İndir"
+                        aria-label={`İndir: ${preview.fileName}`}
+                        onClick={() => startDownload(preview.url, preview.fileName)}
+                    >
+                        İndir
+                    </ActionButton>
                     <ActionButton action="cancel" variant="secondary" aria-label="Önizlemeyi kapat" title="Önizlemeyi kapat" onClick={onClose}>Kapat</ActionButton>
                 </div>
                 <div style={{ flex: 1, minHeight: 0, overflow: 'auto', marginTop: '12px' }}>
@@ -452,11 +500,6 @@ function AttachmentPreview({ preview, onClose, onSelectSheet }) {
                         </p>
                     )}
                 </div>
-                {preview.url && (
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '10px' }}>
-                        <a href={preview.url} download={preview.fileName} style={{ color: '#2563eb', fontSize: '13px' }}>Dosyayı indir</a>
-                    </div>
-                )}
             </section>
         </div>
     );

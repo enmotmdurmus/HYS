@@ -102,6 +102,7 @@ public sealed class RolePermissionTests
         var routes = new[]
         {
             "/api/material-special-codes",
+            "/api/material-categories",
             "/api/material-units",
             "/api/material-unit-prices",
         };

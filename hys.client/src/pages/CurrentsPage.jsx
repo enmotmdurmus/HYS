@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, localizeApiMessage } from '../apiClient';
 import ColumnGroupingBar from '../components/ColumnGroupingBar';
 import ColumnVisibilityMenu from '../components/ColumnVisibilityMenu';
@@ -71,6 +71,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
     const [pageSize, setPageSize] = useState(10);
     const [sortConfig, setSortConfig] = useState({ key: 'code', direction: 'asc' });
     const [columnWidths, setColumnWidths] = useTablePreferences('currents', DEFAULT_WIDTHS);
+    const attachmentSaveRef = useRef(null);
     const columnLayout = useColumnLayout('currents', FIELD_KEYS);
     const grouping = useTableGrouping('currents', FIELD_KEYS);
 
@@ -188,6 +189,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
             });
             if (!response.ok) throw new Error(await errorMessage(response, 'Cari kaydedilemedi.'));
             const saved = await response.json();
+            if (editingId !== null) await attachmentSaveRef.current?.();
             setCurrents((items) => editingId
                 ? items.map((item) => item.id === saved.id ? saved : item)
                 : [...items, saved]);
@@ -318,7 +320,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
                             </label>
                         </div>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => updateForm('isActive', event.target.checked)} /> Aktif</label>
-                        {editingId && <EntityAttachments entityType="currents" entityId={editingId} permissionModule="currents" embedded />}
+                        {editingId && <EntityAttachments entityType="currents" entityId={editingId} permissionModule="currents" embedded onSaveRef={attachmentSaveRef} />}
                         {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c' }}>{error}</div>}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
                             <ActionButton action="cancel" variant="secondary" onClick={() => setModalOpen(false)}>İptal</ActionButton>

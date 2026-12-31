@@ -25,7 +25,7 @@ const CONFIGS = {
         permission: 'items.create',
         title: 'Malzeme kartları',
         endpoint: `${API_ROOT}/items`,
-        fields: fields(['code', 'Malzeme Kodu', true], ['name', 'Malzeme Adı', true], ['unit', 'Birim', true], ['category', 'Kategori', true], ['minimumStockLevel', 'Kritik Stok Sınırı', false, 'number'], ['externalReferenceId', 'Dış Sistem Referans Kodu'], ['isActive', 'Aktif (Evet/Hayır)', false, 'boolean', true]),
+        fields: fields(['code', 'Malzeme Kodu', true], ['name', 'Malzeme Adı', true], ['unit', 'Birim', true], ['category', 'Tür', true], ['minimumStockLevel', 'Kritik Stok Sınırı', false, 'number'], ['externalReferenceId', 'Dış Sistem Referans Kodu'], ['isActive', 'Aktif (Evet/Hayır)', false, 'boolean', true]),
     },
     'material-scopes': {
         permission: 'items.create',
@@ -50,6 +50,12 @@ const CONFIGS = {
         title: 'Malzeme tür tanımları',
         endpoint: `${API_ROOT}/material-types`,
         fields: fields(['code', 'Tür Kodu', true], ['name', 'Tür Adı', true], ['typeCode', 'Tip Kodu', true], ['isActive', 'Aktif (Evet/Hayır)', false, 'boolean', true]),
+    },
+    'material-categories': {
+        permission: 'items.create',
+        title: 'Malzeme kategorileri',
+        endpoint: `${API_ROOT}/material-categories`,
+        fields: fields(['code', 'Kategori Kodu', true], ['name', 'Kategori Adı', true], ['isActive', 'Aktif (Evet/Hayır)', false, 'boolean', true]),
     },
     'material-special-codes': {
         permission: 'items.create',
@@ -314,7 +320,7 @@ async function importDefinitionRows(screenId, config, rows) {
         return importSimpleRows(config, rows, (list) => list, (row) => keyOf(row.code),
             (row) => ({ code: row.code, name: row.name, unit: row.unit, category: row.category, minimumStockLevel: row.minimumStockLevel, isActive: row.isActive, externalReferenceId: row.externalReferenceId || null }));
     }
-    if (screenId === 'material-scopes' || screenId === 'material-types') {
+    if (screenId === 'material-scopes' || screenId === 'material-types' || screenId === 'material-categories') {
         return importSimpleRows(config, rows, (list) => list, (row) => keyOf(row.code),
             (row) => screenId === 'material-types'
                 ? { code: row.code, name: row.name, typeCode: row.typeCode, isActive: row.isActive }

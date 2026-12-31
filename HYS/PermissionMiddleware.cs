@@ -113,7 +113,7 @@ public sealed class PermissionMiddleware(RequestDelegate next)
                 isCreate || isUpdate ? $"{module}.update" :
                 isDelete ? $"{module}.delete" : null;
         }
-        if (controller is "items" or "material-recipes" or "material-special-codes" or "material-units" or "material-unit-prices")
+        if (controller is "items" or "material-recipes" or "material-special-codes" or "material-categories" or "material-units" or "material-unit-prices")
             return Standard("items");
         if (controller == "material-types") return Standard("items");
         if (controller == "material-scopes") return Standard("items");

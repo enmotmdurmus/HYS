@@ -1031,6 +1031,25 @@ namespace HYS.Migrations
                     b.Property<bool>("IsDefault")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ManufacturerCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MaterialCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaterialGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaterialScopeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaterialSpecialCodeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaterialSubgroupId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("MinimumStockLevel")
                         .HasColumnType("decimal(18,2)");
 
@@ -1041,11 +1060,61 @@ namespace HYS.Migrations
                     b.Property<int>("SourceType")
                         .HasColumnType("int");
 
+                    b.Property<string>("SpecialCode1")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode10")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode2")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode3")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode4")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode5")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode6")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode7")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode8")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SpecialCode9")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MaterialCategoryId");
+
+                    b.HasIndex("MaterialGroupId");
+
+                    b.HasIndex("MaterialScopeId");
+
+                    b.HasIndex("MaterialSpecialCodeId");
+
+                    b.HasIndex("MaterialSubgroupId");
 
                     b.ToTable("Items");
                 });
@@ -1102,6 +1171,35 @@ namespace HYS.Migrations
                     b.HasIndex("WarehouseId");
 
                     b.ToTable("StockMovements", (string)null);
+                });
+
+            modelBuilder.Entity("HYS.Models.MaterialCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("MaterialCategories");
                 });
 
             modelBuilder.Entity("HYS.Models.MaterialGroup", b =>
@@ -2300,6 +2398,44 @@ namespace HYS.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("OwnerCurrent");
+                });
+
+            modelBuilder.Entity("HYS.Models.Item", b =>
+                {
+                    b.HasOne("HYS.Models.MaterialCategory", "MaterialCategory")
+                        .WithMany()
+                        .HasForeignKey("MaterialCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.MaterialGroup", "MaterialGroup")
+                        .WithMany()
+                        .HasForeignKey("MaterialGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.MaterialScope", "MaterialScope")
+                        .WithMany()
+                        .HasForeignKey("MaterialScopeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.MaterialSpecialCode", "MaterialSpecialCode")
+                        .WithMany()
+                        .HasForeignKey("MaterialSpecialCodeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.MaterialSubgroup", "MaterialSubgroup")
+                        .WithMany()
+                        .HasForeignKey("MaterialSubgroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("MaterialCategory");
+
+                    b.Navigation("MaterialGroup");
+
+                    b.Navigation("MaterialScope");
+
+                    b.Navigation("MaterialSpecialCode");
+
+                    b.Navigation("MaterialSubgroup");
                 });
 
             modelBuilder.Entity("HYS.Models.ItemMovement", b =>

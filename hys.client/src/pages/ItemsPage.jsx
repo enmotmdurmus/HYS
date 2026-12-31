@@ -16,6 +16,11 @@ import PageViewTabs from '../components/PageViewTabs';
 import EntityAttachments from '../components/EntityAttachments';
 const API_URL = 'https://localhost:7027/api/items';
 const MATERIAL_UNITS_URL = 'https://localhost:7027/api/material-units';
+const MATERIAL_SCOPES_URL = 'https://localhost:7027/api/material-scopes';
+const MATERIAL_GROUPS_URL = 'https://localhost:7027/api/material-groups';
+const MATERIAL_SUBGROUPS_URL = 'https://localhost:7027/api/material-subgroups';
+const MATERIAL_SPECIAL_CODES_URL = 'https://localhost:7027/api/material-special-codes';
+const MATERIAL_CATEGORIES_URL = 'https://localhost:7027/api/material-categories';
 const MOVEMENTS_BY_ITEM_URL = 'https://localhost:7027/api/itemmovements/by-item';
 
 const SOURCE_LABELS = {
@@ -25,6 +30,15 @@ const SOURCE_LABELS = {
     4: 'Dış API',
     5: 'Yapay Zekâ',
 };
+
+const SPECIAL_CODE_FIELDS = Array.from({ length: 10 }, (_, index) => ({
+    key: `specialCode${index + 1}`,
+    label: `Özel Kod ${index + 1}`,
+}));
+const CUSTOM_ITEM_CODE_FIELDS = [
+    { key: 'manufacturerCode', label: 'Üretici Kodu' },
+    ...SPECIAL_CODE_FIELDS,
+];
 
 const inputStyle = {
     width: '100%',
@@ -41,6 +55,12 @@ const emptyForm = {
     name: '',
     unit: 'Adet',
     category: 'Sarf Malzeme',
+    materialCategoryId: '',
+    materialScopeId: '',
+    materialGroupId: '',
+    materialSubgroupId: '',
+    materialSpecialCodeId: '',
+    ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, ''])),
     minimumStockLevel: 0,
     sourceType: 1,
     externalReferenceId: '',
@@ -70,6 +90,11 @@ const normalizeCombo = (combo) => (combo || '').trim().toLowerCase();
 function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
     const [items, setItems] = useState([]);
     const [materialUnits, setMaterialUnits] = useState([]);
+    const [materialScopes, setMaterialScopes] = useState([]);
+    const [materialGroups, setMaterialGroups] = useState([]);
+    const [materialSubgroups, setMaterialSubgroups] = useState([]);
+    const [materialSpecialCodes, setMaterialSpecialCodes] = useState([]);
+    const [materialCategories, setMaterialCategories] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedId, setSelectedId] = useState(null);
@@ -84,6 +109,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         name: 200,
         unit: 90,
         category: 160,
+        materialCategory: 170,
+        materialScope: 150,
+        materialGroup: 150,
+        materialSubgroup: 160,
+        materialSpecialCode: 180,
+        ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, 140])),
         totalStock: 120,
         minimumStockLevel: 120,
         sourceType: 160,
@@ -96,6 +127,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         'name',
         'unit',
         'category',
+        'materialCategory',
+        'materialScope',
+        'materialGroup',
+        'materialSubgroup',
+        'materialSpecialCode',
+        ...CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => key),
         'totalStock',
         'minimumStockLevel',
         'sourceType',
@@ -124,7 +161,13 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         code: 'Kod',
         name: 'Malzeme Adı',
         unit: 'Birim',
-        category: 'Tür / Kategori',
+        category: 'Tür',
+        materialCategory: 'Kategori',
+        materialScope: 'Kapsam',
+        materialGroup: 'Grup',
+        materialSubgroup: 'Alt Grup',
+        materialSpecialCode: 'Özel Kod',
+        ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key, label }) => [key, label])),
         totalStock: 'Toplam Stok',
         minimumStockLevel: 'Kritik Sınır',
         sourceType: 'Kaynak',
@@ -137,6 +180,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         name: 'name',
         unit: 'unit',
         category: 'category',
+        materialCategory: 'materialCategory',
+        materialScope: 'materialScope',
+        materialGroup: 'materialGroup',
+        materialSubgroup: 'materialSubgroup',
+        materialSpecialCode: 'materialSpecialCode',
+        ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, key])),
         totalStock: 'totalStock',
         minimumStockLevel: 'minStock',
         sourceType: 'source',
@@ -150,6 +199,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         name: 'İçerir...',
         unit: 'İçerir...',
         category: 'İçerir...',
+        materialCategory: 'İçerir...',
+        materialScope: 'İçerir...',
+        materialGroup: 'İçerir...',
+        materialSubgroup: 'İçerir...',
+        materialSpecialCode: 'İçerir...',
+        ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, 'İçerir...'])),
         totalStock: 'Ara...',
         minimumStockLevel: 'Ara...',
         sourceType: 'İçerir...',
@@ -212,8 +267,10 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
     const [detailData, setDetailData] = useState({ totalCount: 0, page: 1, pageSize: 10, totalPages: 0, items: [] });
 
     const [filters, setFilters] = useState({
-        id: '', code: '', name: '', unit: '', category: '',
+        id: '', code: '', name: '', unit: '', category: '', materialCategory: '',
         totalStock: '', minStock: '', source: '', externalRef: '', status: '',
+        materialScope: '', materialGroup: '', materialSubgroup: '', materialSpecialCode: '',
+        ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, ''])),
     });
 
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -227,8 +284,20 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
 
     const retryTimerRef = useRef(null);
     const formRef = useRef(null);
+    const attachmentSaveRef = useRef(null);
 
     const selectedItem = items.find((i) => i.id === selectedId);
+    const availableScopes = materialScopes.filter((scope) => scope.isActive || String(scope.id) === formData.materialScopeId);
+    const availableGroups = materialGroups.filter((group) =>
+        group.materialScopeId === Number(formData.materialScopeId)
+        && (group.isActive || String(group.id) === formData.materialGroupId));
+    const availableSubgroups = materialSubgroups.filter((subgroup) =>
+        subgroup.materialGroupId === Number(formData.materialGroupId)
+        && (subgroup.isActive || String(subgroup.id) === formData.materialSubgroupId));
+    const availableSpecialCodes = materialSpecialCodes.filter((specialCode) =>
+        specialCode.isActive || String(specialCode.id) === formData.materialSpecialCodeId);
+    const availableCategories = materialCategories.filter((category) =>
+        category.isActive || String(category.id) === formData.materialCategoryId);
 
     const openAddModal = () => {
         if (!hasPermission('items.create')) return;
@@ -251,6 +320,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             name: item.name || '',
             unit: item.unit || 'Adet',
             category: item.category || 'Sarf Malzeme',
+            materialCategoryId: item.materialCategoryId ? String(item.materialCategoryId) : '',
+            ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, item[key] || ''])),
+            materialScopeId: item.materialScopeId ? String(item.materialScopeId) : '',
+            materialGroupId: item.materialGroupId ? String(item.materialGroupId) : '',
+            materialSubgroupId: item.materialSubgroupId ? String(item.materialSubgroupId) : '',
+            materialSpecialCodeId: item.materialSpecialCodeId ? String(item.materialSpecialCodeId) : '',
             minimumStockLevel: item.minimumStockLevel ?? 0,
             sourceType: item.sourceType || 1,
             externalReferenceId: item.externalReferenceId || '',
@@ -435,6 +510,37 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
         return () => { cancelled = true; };
     }, []);
 
+    useEffect(() => {
+        let cancelled = false;
+        const loadMaterialClassifications = async () => {
+            try {
+                const endpoints = [
+                    [MATERIAL_SCOPES_URL, 'Kapsam tanımları'],
+                    [MATERIAL_GROUPS_URL, 'Grup tanımları'],
+                    [MATERIAL_SUBGROUPS_URL, 'Alt grup tanımları'],
+                    [MATERIAL_SPECIAL_CODES_URL, 'Özel kod tanımları'],
+                    [MATERIAL_CATEGORIES_URL, 'Kategori tanımları'],
+                ];
+                const results = await Promise.all(endpoints.map(async ([url, label]) => {
+                    const response = await apiFetch(url);
+                    if (!response.ok) throw new Error(`${label} yüklenemedi.`);
+                    return response.json();
+                }));
+                if (!cancelled) {
+                    setMaterialScopes(results[0]);
+                    setMaterialGroups(results[1]);
+                    setMaterialSubgroups(results[2]);
+                    setMaterialSpecialCodes(results[3]);
+                    setMaterialCategories(results[4]);
+                }
+            } catch (loadError) {
+                if (!cancelled) setError(`Malzeme tanımları yüklenemedi: ${loadError.message}`);
+            }
+        };
+        loadMaterialClassifications();
+        return () => { cancelled = true; };
+    }, []);
+
     // Seçili malzemenin hareketlerini SAYFA SAYFA (Varsayılan 10, Max 100) çek
     useEffect(() => {
         if (!selectedId) return;
@@ -496,6 +602,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             match(item.name, filters.name) &&
             match(item.unit, filters.unit) &&
             match(item.category, filters.category) &&
+            match(item.materialCategory, filters.materialCategory) &&
+            match(item.materialScope, filters.materialScope) &&
+            match(item.materialGroup, filters.materialGroup) &&
+            match(item.materialSubgroup, filters.materialSubgroup) &&
+            match(item.materialSpecialCode, filters.materialSpecialCode) &&
+            CUSTOM_ITEM_CODE_FIELDS.every(({ key }) => match(item[key], filters[key])) &&
             match(item.totalStock ?? 0, filters.totalStock) &&
             match(item.minimumStockLevel, filters.minStock) &&
             match(sourceText, filters.source) &&
@@ -522,8 +634,10 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
 
     const clearFilters = () => {
         setFilters({
-            id: '', code: '', name: '', unit: '', category: '',
+            id: '', code: '', name: '', unit: '', category: '', materialCategory: '',
             totalStock: '', minStock: '', source: '', externalRef: '', status: '',
+            materialScope: '', materialGroup: '', materialSubgroup: '', materialSpecialCode: '',
+            ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, ''])),
         });
         setPage(1);
     };
@@ -579,6 +693,12 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
             name: formData.name.trim(),
             unit: formData.unit,
             category: formData.category,
+            materialCategoryId: Number(formData.materialCategoryId) || null,
+            ...Object.fromEntries(CUSTOM_ITEM_CODE_FIELDS.map(({ key }) => [key, formData[key].trim() || null])),
+            materialScopeId: Number(formData.materialScopeId) || null,
+            materialGroupId: Number(formData.materialGroupId) || null,
+            materialSubgroupId: Number(formData.materialSubgroupId) || null,
+            materialSpecialCodeId: Number(formData.materialSpecialCodeId) || null,
             minimumStockLevel: Number(formData.minimumStockLevel) || 0,
             isActive: formData.isActive,
             isDefault: formData.isActive && formData.isDefault,
@@ -625,6 +745,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                 }
             }
 
+            if (isEdit) await attachmentSaveRef.current?.();
             setIsModalOpen(false);
             await fetchItems();
         } catch (err) {
@@ -1120,6 +1241,17 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                     <input type="text" autoFocus placeholder="Örn: MLZ-001" value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} required style={inputStyle} />
                                 </div>
                                 <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Üretici Kodu</label>
+                                    <input type="text" maxLength={100} value={formData.manufacturerCode || ''} onChange={(event) => setFormData({ ...formData, manufacturerCode: event.target.value })} style={inputStyle} />
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Malzeme Adı *</label>
+                                    <input type="text" placeholder="Örn: Dizüstü Bilgisayar / İnşaat Demiri" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required style={inputStyle} />
+                                </div>
+                                <div>
                                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Birim *</label>
                                     <select value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} style={inputStyle}>
                                         {!materialUnits.some((unit) => unit.isActive && unit.name === formData.unit) && (
@@ -1132,14 +1264,9 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                 </div>
                             </div>
 
-                            <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Malzeme Adı *</label>
-                                <input type="text" placeholder="Örn: Dizüstü Bilgisayar / İnşaat Demiri" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required style={inputStyle} />
-                            </div>
-
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Tür / Kategori</label>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Tür</label>
                                     <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} style={inputStyle}>
                                         <option value="Sarf Malzeme">Sarf Malzeme</option>
                                         <option value="Demirbaş">Demirbaş</option>
@@ -1152,10 +1279,102 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                     </select>
                                 </div>
                                 <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Kategori</label>
+                                    <select value={formData.materialCategoryId} onChange={(event) => setFormData({ ...formData, materialCategoryId: event.target.value })} style={inputStyle}>
+                                        <option value="">Seçiniz</option>
+                                        {availableCategories.map((category) => (
+                                            <option key={category.id} value={category.id}>{category.code} - {category.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Kapsam</label>
+                                    <select value={formData.materialScopeId} onChange={(event) => setFormData({
+                                        ...formData,
+                                        materialScopeId: event.target.value,
+                                        materialGroupId: '',
+                                        materialSubgroupId: '',
+                                    })} style={inputStyle}>
+                                        <option value="">Seçiniz</option>
+                                        {availableScopes.map((scope) => (
+                                            <option key={scope.id} value={scope.id}>{scope.code} - {scope.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Grup</label>
+                                    <select value={formData.materialGroupId} onChange={(event) => setFormData({
+                                        ...formData,
+                                        materialGroupId: event.target.value,
+                                        materialSubgroupId: '',
+                                    })} style={inputStyle} disabled={!formData.materialScopeId}>
+                                        <option value="">Seçiniz</option>
+                                        {availableGroups.map((group) => (
+                                            <option key={group.id} value={group.id}>{group.code} - {group.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Alt Grup</label>
+                                    <select value={formData.materialSubgroupId} onChange={(event) => setFormData({ ...formData, materialSubgroupId: event.target.value })} style={inputStyle} disabled={!formData.materialGroupId}>
+                                        <option value="">Seçiniz</option>
+                                        {availableSubgroups.map((subgroup) => (
+                                            <option key={subgroup.id} value={subgroup.id}>{subgroup.code} - {subgroup.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
                                     <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '4px', textAlign: 'left' }}>Kritik Stok Sınırı</label>
                                     <input type="number" step="0.01" min="0" value={formData.minimumStockLevel} onChange={(e) => setFormData({ ...formData, minimumStockLevel: e.target.value })} style={inputStyle} />
                                 </div>
                             </div>
+
+                            <section style={{ display: 'grid', gap: '10px', padding: '12px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#f8fafc' }}>
+                                <strong style={{ fontSize: '14px' }}>Özel Kodlar</strong>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                                    <label style={{ display: 'grid', gap: '4px', fontSize: '13px', fontWeight: 600 }}>
+                                        Özel Kod
+                                        <select value={formData.materialSpecialCodeId} onChange={(event) => setFormData({ ...formData, materialSpecialCodeId: event.target.value })} style={inputStyle}>
+                                            <option value="">Seçiniz</option>
+                                            {availableSpecialCodes.map((specialCode) => (
+                                                <option key={specialCode.id} value={specialCode.id}>{specialCode.groupCode} · {specialCode.code} - {specialCode.name}</option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    {SPECIAL_CODE_FIELDS.slice(0, 1).map(({ key, label }) => (
+                                        <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px', fontWeight: 600 }}>
+                                            {label}
+                                            <input
+                                                type="text"
+                                                maxLength={100}
+                                                value={formData[key] || ''}
+                                                onChange={(event) => setFormData({ ...formData, [key]: event.target.value })}
+                                                style={inputStyle}
+                                            />
+                                        </label>
+                                    ))}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                                    {SPECIAL_CODE_FIELDS.slice(1).map(({ key, label }) => (
+                                        <label key={key} style={{ display: 'grid', gap: '4px', fontSize: '13px', fontWeight: 600 }}>
+                                            {label}
+                                            <input
+                                                type="text"
+                                                maxLength={100}
+                                                value={formData[key] || ''}
+                                                onChange={(event) => setFormData({ ...formData, [key]: event.target.value })}
+                                                style={inputStyle}
+                                            />
+                                        </label>
+                                    ))}
+                                </div>
+                            </section>
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                                 <div>
@@ -1273,7 +1492,7 @@ function ItemsPage({ shortcutMap, isShortcutModalOpen, onOpenMovement }) {
                                 style={{ display: editorTab === 'attachments' ? 'block' : 'none' }}
                             >
                                 {editingId !== null ? (
-                                    <EntityAttachments entityType="items" entityId={editingId} permissionModule="items" embedded />
+                                    <EntityAttachments entityType="items" entityId={editingId} permissionModule="items" embedded onSaveRef={attachmentSaveRef} />
                                 ) : (
                                     <p style={{ margin: 0, padding: '14px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#f8fafc', color: '#64748b' }}>
                                         Dosya eklemek için önce malzeme kartını kaydedin, ardından düzenleme ekranını açın.

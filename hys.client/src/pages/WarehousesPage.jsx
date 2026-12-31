@@ -90,6 +90,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
     const [editingId, setEditingId] = useState(null);
     const [formData, setFormData] = useState(emptyForm);
     const [contextMenu, setContextMenu] = useState(null);
+    const attachmentSaveRef = useRef(null);
     const [columnWidths, setColumnWidths] = useTablePreferences('warehouses', {
         id: 70,
         code: 120,
@@ -379,6 +380,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
 
             if (!response.ok) throw new Error(isEdit ? 'Depo güncellenemedi.' : 'Depo kaydedilemedi.');
 
+            if (isEdit) await attachmentSaveRef.current?.();
             setIsModalOpen(false);
             await fetchWarehouses();
         } catch (err) {
@@ -648,7 +650,7 @@ function WarehousesPage({ shortcutMap, isShortcutModalOpen }) {
                                 Varsayılan Depo
                             </label>
 
-                            {editingId !== null && <EntityAttachments entityType="warehouses" entityId={editingId} permissionModule="warehouses" embedded />}
+                            {editingId !== null && <EntityAttachments entityType="warehouses" entityId={editingId} permissionModule="warehouses" embedded onSaveRef={attachmentSaveRef} />}
 
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
                                 <ActionButton action="cancel" variant="secondary" onClick={() => setIsModalOpen(false)}>

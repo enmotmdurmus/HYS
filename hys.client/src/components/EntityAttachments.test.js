@@ -38,6 +38,12 @@ test('record attachments are managed inside each edit form and viewed from the l
     assert.match(component, /const formatFileSize = \(bytes\) =>/);
     assert.match(component, /formatFileSize\(attachment\.fileSize\)/);
     assert.match(component, /formatFileSize\(upload\.file\.size\)/);
+    assert.match(component, /const downloadAttachment = async \(attachment\) =>/);
+    assert.match(component, /action="download"[\s\S]*iconOnly[\s\S]*title="İndir"/);
+    assert.match(component, /İndir: \$\{attachment\.fileName\}/);
+    assert.match(component, /title="İndir"[\s\S]*onClick=\{\(\) => startDownload\(preview\.url, preview\.fileName\)\}/);
+    assert.match(component, /Bu dosyanın içeriği tarayıcıda önizlenemiyor/);
+    assert.doesNotMatch(component, />Dosyayı indir</);
     assert.match(component, /apiFetch\(`\$\{entityUrl\}\/\$\{attachmentId\}`,\s*\{\s*method:\s*'DELETE'\s*\}\)/);
     assert.match(component, /<section style=\{\{ display: 'grid', gap: '10px'/);
     assert.doesNotMatch(component, /window\.open/);
@@ -47,7 +53,7 @@ test('record attachments are managed inside each edit form and viewed from the l
     assert.match(component, /isCompoundDocument/);
     assert.match(component, /isZipDocument/);
     assert.match(component, /extension === 'doc' && isCompoundDocument/);
-    assert.match(component, /\(extension === 'docx' \|\| isZipDocument\)/);
+    assert.match(component, /\(extension === 'docx' \|\| \(extension === 'doc' && isZipDocument\)\)/);
     assert.doesNotMatch(component, /Bu Word dosyası tarayıcı içi önizlemeyi desteklemiyor/);
     assert.match(component, /role="dialog" aria-modal="true"/);
 

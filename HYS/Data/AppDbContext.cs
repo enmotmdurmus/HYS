@@ -19,6 +19,7 @@ namespace HYS.Data
         // Veritabanında oluşacak tablolarımız:
         public DbSet<Warehouse> Warehouses { get; set; }
         public DbSet<Item> Items { get; set; }
+        public DbSet<MaterialCategory> MaterialCategories { get; set; }
         public DbSet<MaterialType> MaterialTypes { get; set; }
         public DbSet<MaterialScope> MaterialScopes { get; set; }
         public DbSet<MaterialGroup> MaterialGroups { get; set; }
@@ -208,6 +209,9 @@ namespace HYS.Data
             modelBuilder.Entity<MaterialType>()
                 .HasIndex(item => item.Code)
                 .IsUnique();
+            modelBuilder.Entity<MaterialCategory>()
+                .HasIndex(category => category.Code)
+                .IsUnique();
             modelBuilder.Entity<MaterialSpecialCode>()
                 .HasIndex(item => new { item.GroupCode, item.Code })
                 .IsUnique();
@@ -245,6 +249,31 @@ namespace HYS.Data
                 .HasOne(subgroup => subgroup.MaterialGroup)
                 .WithMany()
                 .HasForeignKey(subgroup => subgroup.MaterialGroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Item>()
+                .HasOne(item => item.MaterialScope)
+                .WithMany()
+                .HasForeignKey(item => item.MaterialScopeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Item>()
+                .HasOne(item => item.MaterialGroup)
+                .WithMany()
+                .HasForeignKey(item => item.MaterialGroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Item>()
+                .HasOne(item => item.MaterialSubgroup)
+                .WithMany()
+                .HasForeignKey(item => item.MaterialSubgroupId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Item>()
+                .HasOne(item => item.MaterialSpecialCode)
+                .WithMany()
+                .HasForeignKey(item => item.MaterialSpecialCodeId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Item>()
+                .HasOne(item => item.MaterialCategory)
+                .WithMany()
+                .HasForeignKey(item => item.MaterialCategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<AppUser>()

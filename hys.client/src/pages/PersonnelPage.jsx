@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, localizeApiMessage } from '../apiClient';
 import { hasPermission } from '../auth/permissionAccess';
 import ActionButton from '../components/ActionButton';
@@ -69,6 +69,7 @@ function PersonnelPage() {
     const [editingId, setEditingId] = useState(null);
     const [formData, setFormData] = useState(emptyPerson);
     const [isEditorOpen, setIsEditorOpen] = useState(false);
+    const attachmentSaveRef = useRef(null);
 
     const canCreate = hasPermission('personnel.create');
     const canUpdate = hasPermission('personnel.update');
@@ -162,6 +163,7 @@ function PersonnelPage() {
             });
             if (!response.ok) throw new Error(await getErrorMessage(response, 'Personel kaydedilemedi.'));
             const saved = await response.json();
+            if (isEdit) await attachmentSaveRef.current?.();
             setPeople((current) => {
                 const next = isEdit
                     ? current.map((person) => person.id === saved.id ? saved : person)
@@ -270,7 +272,7 @@ function PersonnelPage() {
                             <input type="checkbox" checked={formData.isActive} onChange={(event) => updateForm('isActive', event.target.checked)} />
                             Aktif
                         </label>
-                        {editingId && <EntityAttachments entityType="personnel" entityId={editingId} permissionModule="personnel" embedded />}
+                        {editingId && <EntityAttachments entityType="personnel" entityId={editingId} permissionModule="personnel" embedded onSaveRef={attachmentSaveRef} />}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '18px' }}>
                             <ActionButton action="cancel" variant="secondary" onClick={() => setIsEditorOpen(false)}>İptal</ActionButton>
                             <button type="submit" style={{ padding: '9px 18px', background: '#2563eb', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600 }}>Kaydet</button>

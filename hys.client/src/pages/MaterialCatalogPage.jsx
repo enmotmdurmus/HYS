@@ -64,6 +64,23 @@ const CONFIGS = {
         initialForm: { code: '', name: '', isActive: true },
         widths: { id: 70, code: 140, name: 240, isActive: 110 },
     },
+    'material-categories': {
+        title: '09 Kategori Listesi',
+        endpoint: `${API_ROOT}/material-categories`,
+        columns: [
+            { key: 'id', label: 'ID', value: (row) => row.id },
+            { key: 'code', label: 'Kategori Kodu', value: (row) => row.code },
+            { key: 'name', label: 'Kategori Adı', value: (row) => row.name },
+            { key: 'isActive', label: 'Aktif', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
+        ],
+        fields: [
+            { key: 'code', label: 'Kategori Kodu', required: true, maxLength: 40 },
+            { key: 'name', label: 'Kategori Adı', required: true, maxLength: 150 },
+            { key: 'isActive', label: 'Aktif', type: 'checkbox', defaultValue: true },
+        ],
+        initialForm: { code: '', name: '', isActive: true },
+        widths: { id: 70, code: 180, name: 300, isActive: 110 },
+    },
     'currency-units': {
         title: '11 Para Birim Listesi',
         endpoint: `${API_ROOT}/finance-definitions`,
@@ -246,6 +263,12 @@ export default function MaterialCatalogPage({ screenId }) {
                         decimalPlaces: 2,
                         isActive: Boolean(form.isActive),
                     }
+                    : screenId === 'material-categories'
+                        ? {
+                            code: form.code.trim(),
+                            name: form.name.trim(),
+                            isActive: Boolean(form.isActive),
+                        }
                     : {
                         groupCode: form.groupCode.trim(),
                         code: form.code.trim(),

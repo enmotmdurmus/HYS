@@ -15,7 +15,7 @@ const TARGET_FIELDS = {
         { key: 'code', label: 'Malzeme Kodu', required: true, hints: ['malzeme kodu', 'stok kodu', 'kod', 'code'] },
         { key: 'name', label: 'Malzeme Adı', required: true, hints: ['malzeme adı', 'malzeme adi', 'stok adı', 'ad', 'name'] },
         { key: 'unit', label: 'Birim', required: false, hints: ['birim', 'unit', 'ölçü'] },
-        { key: 'category', label: 'Tür / Kategori', required: false, hints: ['kategori', 'tür', 'tur', 'category'] },
+        { key: 'category', label: 'Tür', required: false, hints: ['kategori', 'tür', 'tur', 'category'] },
         { key: 'minimumStockLevel', label: 'Kritik Stok Sınırı', required: false, hints: ['kritik', 'minimum', 'min'] },
         { key: 'externalReferenceId', label: 'Dış Sistem Ref Kodu', required: false, hints: ['dış', 'dis', 'ref', 'erp'] },
         { key: 'isActive', label: 'Aktif (Evet/Hayır)', required: false, hints: ['aktif', 'durum', 'active'] },

@@ -21,6 +21,12 @@ namespace HYS.Controllers
         public async Task<ActionResult<IEnumerable<object>>> GetItems()
         {
             var items = await _context.Items
+                .AsNoTracking()
+                .Include(item => item.MaterialScope)
+                .Include(item => item.MaterialGroup)
+                .Include(item => item.MaterialSubgroup)
+                .Include(item => item.MaterialSpecialCode)
+                .Include(item => item.MaterialCategory)
                 .OrderByDescending(i => i.Id)
                 .ToListAsync();
 
@@ -64,6 +70,29 @@ namespace HYS.Controllers
                     item.Name,
                     item.Unit,
                     item.Category,
+                    MaterialCategory = item.MaterialCategory is null ? "" : $"{item.MaterialCategory.Code} - {item.MaterialCategory.Name}",
+                    item.MaterialCategoryId,
+                    item.ManufacturerCode,
+                    item.SpecialCode1,
+                    item.SpecialCode2,
+                    item.SpecialCode3,
+                    item.SpecialCode4,
+                    item.SpecialCode5,
+                    item.SpecialCode6,
+                    item.SpecialCode7,
+                    item.SpecialCode8,
+                    item.SpecialCode9,
+                    item.SpecialCode10,
+                    MaterialScope = item.MaterialScope is null ? "" : $"{item.MaterialScope.Code} - {item.MaterialScope.Name}",
+                    MaterialGroup = item.MaterialGroup is null ? "" : $"{item.MaterialGroup.Code} - {item.MaterialGroup.Name}",
+                    MaterialSubgroup = item.MaterialSubgroup is null ? "" : $"{item.MaterialSubgroup.Code} - {item.MaterialSubgroup.Name}",
+                    MaterialSpecialCode = item.MaterialSpecialCode is null
+                        ? ""
+                        : $"{item.MaterialSpecialCode.GroupCode} · {item.MaterialSpecialCode.Code} - {item.MaterialSpecialCode.Name}",
+                    item.MaterialScopeId,
+                    item.MaterialGroupId,
+                    item.MaterialSubgroupId,
+                    item.MaterialSpecialCodeId,
                     item.MinimumStockLevel,
                     TotalStock = totalStock,
                     WarehouseStocks = whStocks,
@@ -166,6 +195,10 @@ namespace HYS.Controllers
         [HttpPost]
         public async Task<ActionResult<Item>> CreateItem(Item item)
         {
+            NormalizeMaterialClassification(item);
+            var classificationError = await ValidateMaterialClassificationAsync(item);
+            if (classificationError is not null) return BadRequest(classificationError);
+
             item.CreatedAt = DateTime.UtcNow;
             if (item.IsDefault)
             {
@@ -188,10 +221,30 @@ namespace HYS.Controllers
                 return NotFound("Malzeme bulunamadı.");
             }
 
+            NormalizeMaterialClassification(updatedItem);
+            var classificationError = await ValidateMaterialClassificationAsync(updatedItem);
+            if (classificationError is not null) return BadRequest(classificationError);
+
             existing.Code = updatedItem.Code;
             existing.Name = updatedItem.Name;
             existing.Unit = updatedItem.Unit;
             existing.Category = updatedItem.Category;
+            existing.ManufacturerCode = updatedItem.ManufacturerCode;
+            existing.SpecialCode1 = updatedItem.SpecialCode1;
+            existing.SpecialCode2 = updatedItem.SpecialCode2;
+            existing.SpecialCode3 = updatedItem.SpecialCode3;
+            existing.SpecialCode4 = updatedItem.SpecialCode4;
+            existing.SpecialCode5 = updatedItem.SpecialCode5;
+            existing.SpecialCode6 = updatedItem.SpecialCode6;
+            existing.SpecialCode7 = updatedItem.SpecialCode7;
+            existing.SpecialCode8 = updatedItem.SpecialCode8;
+            existing.SpecialCode9 = updatedItem.SpecialCode9;
+            existing.SpecialCode10 = updatedItem.SpecialCode10;
+            existing.MaterialScopeId = updatedItem.MaterialScopeId;
+            existing.MaterialGroupId = updatedItem.MaterialGroupId;
+            existing.MaterialSubgroupId = updatedItem.MaterialSubgroupId;
+            existing.MaterialSpecialCodeId = updatedItem.MaterialSpecialCodeId;
+            existing.MaterialCategoryId = updatedItem.MaterialCategoryId;
             existing.MinimumStockLevel = updatedItem.MinimumStockLevel;
             existing.IsActive = updatedItem.IsActive;
             existing.IsDefault = existing.IsActive && updatedItem.IsDefault;
@@ -205,6 +258,51 @@ namespace HYS.Controllers
 
             await _context.SaveChangesAsync();
             return Ok(existing);
+        }
+
+        private static void NormalizeMaterialClassification(Item item)
+        {
+            if (item.MaterialScopeId <= 0) item.MaterialScopeId = null;
+            if (item.MaterialGroupId <= 0) item.MaterialGroupId = null;
+            if (item.MaterialSubgroupId <= 0) item.MaterialSubgroupId = null;
+            if (item.MaterialSpecialCodeId <= 0) item.MaterialSpecialCodeId = null;
+            if (item.MaterialCategoryId <= 0) item.MaterialCategoryId = null;
+        }
+
+        private async Task<string?> ValidateMaterialClassificationAsync(Item item)
+        {
+            if (item.MaterialScopeId.HasValue &&
+                !await _context.MaterialScopes.AnyAsync(scope => scope.Id == item.MaterialScopeId.Value))
+                return "Geçerli bir kapsam seçin.";
+
+            if (item.MaterialGroupId.HasValue)
+            {
+                var groupScopeId = await _context.MaterialGroups
+                    .Where(group => group.Id == item.MaterialGroupId.Value)
+                    .Select(group => (int?)group.MaterialScopeId)
+                    .SingleOrDefaultAsync();
+                if (!groupScopeId.HasValue) return "Geçerli bir grup seçin.";
+                if (groupScopeId != item.MaterialScopeId) return "Grup seçilen kapsamla eşleşmiyor.";
+            }
+
+            if (item.MaterialSubgroupId.HasValue)
+            {
+                var subgroupGroupId = await _context.MaterialSubgroups
+                    .Where(subgroup => subgroup.Id == item.MaterialSubgroupId.Value)
+                    .Select(subgroup => (int?)subgroup.MaterialGroupId)
+                    .SingleOrDefaultAsync();
+                if (!subgroupGroupId.HasValue) return "Geçerli bir alt grup seçin.";
+                if (subgroupGroupId != item.MaterialGroupId) return "Alt grup seçilen grupla eşleşmiyor.";
+            }
+
+            if (item.MaterialSpecialCodeId.HasValue &&
+                !await _context.MaterialSpecialCodes.AnyAsync(code => code.Id == item.MaterialSpecialCodeId.Value))
+                return "Geçerli bir özel kod seçin.";
+            if (item.MaterialCategoryId.HasValue &&
+                !await _context.MaterialCategories.AnyAsync(category => category.Id == item.MaterialCategoryId.Value))
+                return "Geçerli bir kategori seçin.";
+
+            return null;
         }
     }
 
