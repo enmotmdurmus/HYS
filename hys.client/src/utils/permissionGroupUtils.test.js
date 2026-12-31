@@ -5,6 +5,10 @@ import { filterPermissionGroups, sortPermissionGroups } from './permissionGroupU
 test('permission groups follow main module order and put each menu permission first', () => {
     const groups = sortPermissionGroups([
         {
+            group: 'Varlık Yönetimi',
+            permissions: [{ code: 'currents.menu', name: 'Cari kartları menüsü' }],
+        },
+        {
             group: 'Yönetim',
             permissions: [{ code: 'users.manage', name: 'Kullanıcı yönetimi' }],
         },
@@ -25,8 +29,8 @@ test('permission groups follow main module order and put each menu permission fi
         },
     ]);
 
-    assert.deepEqual(groups.map((group) => group.group), ['Bakım Yönetimi', 'Personel', 'Yönetim', 'Aktarım']);
-    assert.equal(groups[1].permissions[0].code, 'personnel.menu');
+    assert.deepEqual(groups.map((group) => group.group), ['Varlık Yönetimi', 'Bakım Yönetimi', 'Personel', 'Yönetim', 'Aktarım']);
+    assert.equal(groups[2].permissions[0].code, 'personnel.menu');
 });
 
 test('permission search filters by permission name, code, and module', () => {

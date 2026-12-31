@@ -7,6 +7,7 @@ import DataImportPage from './pages/DataImportPage';
 import UserGuidePage from './pages/UserGuidePage';
 import ExternalConnectionsPage from './pages/ExternalConnectionsPage';
 import FixedAssetsPage from './pages/FixedAssetsPage';
+import FixedAssetDefinitionsPage from './pages/FixedAssetDefinitionsPage';
 import CurrentsPage from './pages/CurrentsPage';
 import CurrentDefinitionsPage from './pages/CurrentDefinitionsPage';
 import AssetCustodiesPage from './pages/AssetCustodiesPage';
@@ -33,7 +34,7 @@ import FinanceStatusDefinitionsPage from './pages/FinanceStatusDefinitionsPage';
 import MaterialRecipesPage from './pages/MaterialRecipesPage';
 import { apiFetch, clearAccessToken, getAccessToken, readApiError } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
-import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS, MATERIAL_DEFINITION_SCREENS, MATERIAL_REPORT_SCREENS, resolveMenuLayout } from './data/menuRegistry';
+import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS, CURRENT_DEFINITION_SCREENS, MATERIAL_DEFINITION_SCREENS, MATERIAL_REPORT_SCREENS, resolveMenuLayout } from './data/menuRegistry';
 import ActionButton from './components/ActionButton';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
@@ -43,6 +44,20 @@ const APPEARANCE_URL = 'https://localhost:7027/api/userpreferences/appearance';
 const NAV_MENU_BACKDROP_Z_INDEX = 2290;
 const NAV_MENU_Z_INDEX = 2300;
 const DEFAULT_APPEARANCE = { colorScheme: 'blue', theme: 'light', accentColor: '#2563EB', density: 'comfortable', menuLayout: 'top' };
+
+const findMenuScreenPath = (nodes, screenId, ancestors = []) => {
+    for (const node of nodes) {
+        const path = [...ancestors, node];
+        if (node.id === screenId) return path;
+        const screen = node.screens?.find((item) => item.id === screenId);
+        if (screen) return [...path, screen];
+        if (node.children) {
+            const childPath = findMenuScreenPath(node.children, screenId, path);
+            if (childPath) return childPath;
+        }
+    }
+    return null;
+};
 
 const DEFAULT_SHORTCUT_MAP = {
     NEW_RECORD: 'Ctrl+N',
@@ -79,6 +94,7 @@ function App() {
     const [topMaterialFlyout, setTopMaterialFlyout] = useState(null);
     const [topModuleMenuOpen, setTopModuleMenuOpen] = useState(null);
     const [topModuleSubOpen, setTopModuleSubOpen] = useState(null);
+    const [topModuleNestedSubOpen, setTopModuleNestedSubOpen] = useState(null);
     const [topModuleLeft, setTopModuleLeft] = useState(180);
     const menuLayout = resolveMenuLayout(appearance);
 
@@ -290,6 +306,7 @@ function App() {
             if (topModuleMenuOpen && e.key === 'Escape') {
                 setTopModuleMenuOpen(null);
                 setTopModuleSubOpen(null);
+                setTopModuleNestedSubOpen(null);
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 return;
@@ -535,30 +552,27 @@ function App() {
     } else if (activePage === 'favorites') {
         breadcrumb = ['Sık Kullanılanlar'];
     } else {
-        for (const group of MENU_TREE) {
-            if (!group.children) continue;
-            for (const child of group.children) {
-                if (child.screens) {
-                    const found = child.screens.find((s) => s.id === activePage);
-                    if (found) {
-                        breadcrumb = [group.label, child.label, found.label];
-                        activeScreenObj = found;
-                    }
-                } else if (child.id === activePage) {
-                    breadcrumb = [group.label, child.label];
-                    activeScreenObj = child;
-                }
-            }
+        const screenPath = findMenuScreenPath(MENU_TREE, activePage);
+        if (screenPath) {
+            breadcrumb = screenPath.map((node) => node.label);
+            activeScreenObj = screenPath[screenPath.length - 1];
         }
     }
 
     const modalBusy = isShortcutModalOpen || isStartupModalOpen;
 
-    const visibleMenuTree = MENU_TREE.map((group) => group.children
-        ? { ...group, children: group.children.map((child) => child.screens
-            ? { ...child, screens: child.screens.filter((screen) => canOpenScreen(screen.id)) }
-            : child).filter((child) => child.screens ? child.screens.length > 0 : canOpenScreen(child.id)) }
-        : group).filter((group) => !group.children || group.children.length > 0);
+    const filterVisibleNodes = (nodes) => nodes
+        .map((node) => ({
+            ...node,
+            ...(node.screens ? { screens: node.screens.filter((screen) => canOpenScreen(screen.id)) } : {}),
+            ...(node.children ? { children: filterVisibleNodes(node.children) } : {}),
+        }))
+        .filter((node) => {
+            if (node.screens) return node.screens.length > 0;
+            if (node.children) return node.children.length > 0;
+            return !node.id || canOpenScreen(node.id);
+        });
+    const visibleMenuTree = filterVisibleNodes(MENU_TREE);
     const visibleReadyScreens = READY_SCREENS.filter((screen) => canOpenScreen(screen.id));
 
     const handleAuthenticated = (user) => {
@@ -651,6 +665,7 @@ function App() {
                                         setIsMenuOpen(false);
                                         setTopMaterialFlyout(null);
                                         setTopModuleSubOpen(null);
+                                        setTopModuleNestedSubOpen(null);
                                         if (tab.key === 'malzeme') {
                                             setTopMaterialMenuOpen((open) => !open);
                                             setTopModuleMenuOpen(null);
@@ -828,7 +843,7 @@ function App() {
             {menuLayout === 'top' && topModuleMenuOpen && (
                 <>
                     <div
-                        onClick={() => { setTopModuleMenuOpen(null); setTopModuleSubOpen(null); }}
+                        onClick={() => { setTopModuleMenuOpen(null); setTopModuleSubOpen(null); setTopModuleNestedSubOpen(null); }}
                         style={{ position: 'fixed', inset: '56px 0 0 0', zIndex: NAV_MENU_BACKDROP_Z_INDEX, backgroundColor: 'transparent' }}
                     />
                     <div
@@ -851,6 +866,49 @@ function App() {
                         }}
                     >
                         {visibleMenuTree.find((tab) => tab.key === topModuleMenuOpen)?.children?.map((child) => {
+                            if (child.children) {
+                                const isSubOpen = topModuleSubOpen === child.key;
+                                return (
+                                    <div key={child.key}>
+                                        <button
+                                            type="button"
+                                            aria-expanded={isSubOpen}
+                                            onClick={() => {
+                                                setTopModuleNestedSubOpen(null);
+                                                setTopModuleSubOpen((open) => open === child.key ? null : child.key);
+                                            }}
+                                            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 10px', border: 0, background: isSubOpen ? '#fde68a' : '#f8fafc', color: '#1e293b', borderRadius: '5px', cursor: 'pointer', textAlign: 'left', fontSize: '13px', fontWeight: '700', marginTop: '2px' }}
+                                        >
+                                            <span>{child.icon} {child.label}</span>
+                                            <span style={{ fontSize: '10px' }}>{isSubOpen ? '▼' : '▶'}</span>
+                                        </button>
+                                        {isSubOpen && child.children.map((nested) => (
+                                            <div key={nested.key} style={{ padding: '4px 4px 4px 12px', borderLeft: '2px solid #e2e8f0', margin: '4px 0 4px 8px' }}>
+                                                <button
+                                                    type="button"
+                                                    aria-expanded={topModuleNestedSubOpen === nested.key}
+                                                    onClick={() => setTopModuleNestedSubOpen((open) => open === nested.key ? null : nested.key)}
+                                                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', border: 0, background: topModuleNestedSubOpen === nested.key ? '#eff6ff' : 'transparent', color: '#334155', borderRadius: '5px', cursor: 'pointer', textAlign: 'left', fontSize: '12px', fontWeight: '700' }}
+                                                >
+                                                    <span>{nested.icon} {nested.label}</span>
+                                                    <span style={{ fontSize: '10px' }}>{topModuleNestedSubOpen === nested.key ? '▼' : '▶'}</span>
+                                                </button>
+                                                {topModuleNestedSubOpen === nested.key && nested.screens?.map((screen) => (
+                                                    <button
+                                                        key={screen.id}
+                                                        type="button"
+                                                        onClick={() => handleScreenClick(screen)}
+                                                        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '8px 10px', border: 0, background: activePage === screen.id ? '#2563eb' : 'transparent', color: activePage === screen.id ? '#fff' : screen.ready ? '#1e293b' : '#64748b', borderRadius: '5px', cursor: 'pointer', textAlign: 'left', fontSize: '12px' }}
+                                                    >
+                                                        <span>{screen.label}</span>
+                                                        {!screen.ready && <span style={{ fontSize: '9px', background: '#e2e8f0', padding: '2px 5px', borderRadius: '4px' }}>{screen.phase}</span>}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ))}
+                                    </div>
+                                );
+                            }
                             if (child.screens) {
                                 const isSubOpen = topModuleSubOpen === child.key;
                                 return (
@@ -1031,6 +1089,51 @@ function App() {
                                         {isGroupOpen && (
                                             <div style={{ paddingLeft: '14px', marginTop: '4px', marginBottom: '6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                                                 {group.children.map((child) => {
+                                                    if (child.children) {
+                                                        const isSubOpen = !!expandedSubGroups[child.key];
+                                                        return (
+                                                            <div key={child.key}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleSubGroup(child.key)}
+                                                                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: 'transparent', color: '#cbd5e1', border: 'none', borderRadius: '6px', fontWeight: '600', fontSize: '13px', cursor: 'pointer', textAlign: 'left' }}
+                                                                >
+                                                                    <span>{child.icon} {child.label}</span>
+                                                                    <span style={{ fontSize: '10px', color: '#64748b' }}>{isSubOpen ? '▼' : '▶'}</span>
+                                                                </button>
+                                                                {isSubOpen && child.children.map((nested) => {
+                                                                    const isNestedOpen = !!expandedSubGroups[nested.key];
+                                                                    return (
+                                                                        <div key={nested.key} style={{ paddingLeft: '14px', marginTop: '2px', display: 'flex', flexDirection: 'column', gap: '2px', borderLeft: '1px solid #334155', marginLeft: '12px' }}>
+                                                                            <button
+                                                                                type="button"
+                                                                                aria-expanded={isNestedOpen}
+                                                                                onClick={() => toggleSubGroup(nested.key)}
+                                                                                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', backgroundColor: 'transparent', color: '#94a3b8', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', textAlign: 'left' }}
+                                                                            >
+                                                                                <span>{nested.icon} {nested.label}</span>
+                                                                                <span style={{ fontSize: '10px', color: '#64748b' }}>{isNestedOpen ? '▼' : '▶'}</span>
+                                                                            </button>
+                                                                            {isNestedOpen && nested.screens?.map((screen) => {
+                                                                                const isActive = activePage === screen.id;
+                                                                                return (
+                                                                                    <button
+                                                                                        key={screen.id}
+                                                                                        type="button"
+                                                                                        onClick={() => handleScreenClick(screen)}
+                                                                                        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', backgroundColor: isActive ? '#2563eb' : 'transparent', color: isActive ? '#fff' : screen.ready ? '#e2e8f0' : '#64748b', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: isActive ? '600' : '400', cursor: 'pointer', textAlign: 'left' }}
+                                                                                    >
+                                                                                        <span>{screen.label}</span>
+                                                                                        {!screen.ready && <span style={{ fontSize: '10px', backgroundColor: '#1e293b', color: '#94a3b8', padding: '2px 5px', borderRadius: '4px' }}>{screen.phase}</span>}
+                                                                                    </button>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        );
+                                                    }
                                                     if (child.screens) {
                                                         const isSubOpen = !!expandedSubGroups[child.key];
                                                         return (
@@ -1249,8 +1352,14 @@ function App() {
                     isShortcutModalOpen={modalBusy} /></ScreenFrame>}
                 {activePage === 'integration-params' && <ScreenFrame><ExternalConnectionsPage /></ScreenFrame>}
                 {activePage === 'asset-cards' && <ScreenFrame><FixedAssetsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {activePage === 'fixed-asset-definitions' && <ScreenFrame><FixedAssetDefinitionsPage /></ScreenFrame>}
                 {activePage === 'currents' && <ScreenFrame><CurrentsPage shortcutMap={shortcutMap} /></ScreenFrame>}
                 {activePage === 'current-definitions' && <ScreenFrame><CurrentDefinitionsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {CURRENT_DEFINITION_SCREENS.map((screen) => activePage === screen.id && (
+                    <ScreenFrame key={screen.id}>
+                        <CurrentDefinitionsPage kind={screen.kind} shortcutMap={shortcutMap} />
+                    </ScreenFrame>
+                ))}
                 {activePage === 'custody' && <ScreenFrame><AssetCustodiesPage /></ScreenFrame>}
                 {activePage === 'contracts' && <ScreenFrame><SalesContractsPage /></ScreenFrame>}
                 {activePage === 'progress-billing' && <ScreenFrame><ProgressBillingsPage /></ScreenFrame>}
@@ -1279,7 +1388,7 @@ function App() {
                 {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
                 {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'material-types', 'material-categories', 'material-scopes', 'material-groups', 'material-subgroups', 'material-recipes', 'items', 'stock-movements', 'excel-import', 'integration-params', 'asset-cards', 'currents', 'current-definitions', 'custody', 'contracts', 'progress-billing', 'work-orders', 'personnel', 'finance-movements', 'finance-status-definitions', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
+                !['home', 'help', 'favorites', 'warehouses', 'material-types', 'material-categories', 'material-scopes', 'material-groups', 'material-subgroups', 'material-recipes', 'items', 'stock-movements', 'excel-import', 'integration-params', 'asset-cards', 'fixed-asset-definitions', 'currents', 'current-definitions', ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id), 'custody', 'contracts', 'progress-billing', 'work-orders', 'personnel', 'finance-movements', 'finance-status-definitions', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
                 !WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>

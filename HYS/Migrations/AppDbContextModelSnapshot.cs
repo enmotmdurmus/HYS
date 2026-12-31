@@ -270,13 +270,31 @@ namespace HYS.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<int?>("PersonnelId")
+                        .HasColumnType("int");
+
                     b.Property<string>("RecipientName")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("ReturnDepartment")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ReturnDestinationName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReturnDestinationType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ReturnNote")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ReturnWarehouseId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("ReturnedAt")
                         .HasColumnType("datetime2");
@@ -286,6 +304,10 @@ namespace HYS.Migrations
                     b.HasIndex("AssetId")
                         .IsUnique()
                         .HasFilter("[ReturnedAt] IS NULL");
+
+                    b.HasIndex("PersonnelId");
+
+                    b.HasIndex("ReturnWarehouseId");
 
                     b.ToTable("AssetCustodies");
                 });
@@ -917,6 +939,14 @@ namespace HYS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BarcodeCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Brand")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -948,12 +978,55 @@ namespace HYS.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("DowntimeCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DowntimeCurrencyCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
                     b.Property<string>("EngineNumber")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ExpenseCenter")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("GroupDefinitionId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsCirculatingAsset")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsLine")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMainAsset")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRentalAsset")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MaintenanceCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MaintenanceCurrencyCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<decimal?>("MaintenanceScore")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MinuteProductionCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MinuteProductionCurrencyCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
 
                     b.Property<string>("Model")
                         .HasMaxLength(100)
@@ -964,9 +1037,16 @@ namespace HYS.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int?>("OperationDefinitionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("OwnerName")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ParentAssetCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("PlateNumber")
                         .HasMaxLength(50)
@@ -974,6 +1054,10 @@ namespace HYS.Migrations
 
                     b.Property<decimal?>("PurchaseCost")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PurchaseCurrencyCode")
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
 
                     b.Property<DateTime?>("PurchaseDate")
                         .HasColumnType("datetime2");
@@ -989,9 +1073,21 @@ namespace HYS.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<int?>("SectionDefinitionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("SerialNumber")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("StatusDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TypeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UsagePlaceDefinitionId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -1000,7 +1096,56 @@ namespace HYS.Migrations
 
                     b.HasIndex("CurrentId");
 
+                    b.HasIndex("GroupDefinitionId");
+
+                    b.HasIndex("OperationDefinitionId");
+
+                    b.HasIndex("SectionDefinitionId");
+
+                    b.HasIndex("StatusDefinitionId");
+
+                    b.HasIndex("TypeDefinitionId");
+
+                    b.HasIndex("UsagePlaceDefinitionId");
+
                     b.ToTable("FixedAssets");
+                });
+
+            modelBuilder.Entity("HYS.Models.FixedAssetDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Code")
+                        .IsUnique();
+
+                    b.ToTable("FixedAssetDefinitions");
                 });
 
             modelBuilder.Entity("HYS.Models.Item", b =>
@@ -2249,7 +2394,21 @@ namespace HYS.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("HYS.Models.Personnel", "Personnel")
+                        .WithMany()
+                        .HasForeignKey("PersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.Warehouse", "ReturnWarehouse")
+                        .WithMany()
+                        .HasForeignKey("ReturnWarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Asset");
+
+                    b.Navigation("Personnel");
+
+                    b.Navigation("ReturnWarehouse");
                 });
 
             modelBuilder.Entity("HYS.Models.ContractUnitPrice", b =>
@@ -2397,7 +2556,49 @@ namespace HYS.Migrations
                         .HasForeignKey("CurrentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "GroupDefinition")
+                        .WithMany()
+                        .HasForeignKey("GroupDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "OperationDefinition")
+                        .WithMany()
+                        .HasForeignKey("OperationDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "SectionDefinition")
+                        .WithMany()
+                        .HasForeignKey("SectionDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "StatusDefinition")
+                        .WithMany()
+                        .HasForeignKey("StatusDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "TypeDefinition")
+                        .WithMany()
+                        .HasForeignKey("TypeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "UsagePlaceDefinition")
+                        .WithMany()
+                        .HasForeignKey("UsagePlaceDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("GroupDefinition");
+
+                    b.Navigation("OperationDefinition");
+
                     b.Navigation("OwnerCurrent");
+
+                    b.Navigation("SectionDefinition");
+
+                    b.Navigation("StatusDefinition");
+
+                    b.Navigation("TypeDefinition");
+
+                    b.Navigation("UsagePlaceDefinition");
                 });
 
             modelBuilder.Entity("HYS.Models.Item", b =>

@@ -17,17 +17,36 @@ import EntityAttachments from '../components/EntityAttachments';
 
 const API_URL = 'https://localhost:7027/api/fixedassets';
 const CURRENTS_URL = 'https://localhost:7027/api/currents/lookups';
-const KEYS = ['id', 'code', 'name', 'category', 'brand', 'model', 'serialNumber', 'plateNumber', 'ownerName', 'chassisNumber', 'engineNumber', 'color', 'responsibleName', 'responsiblePhone', 'requiresMaintenance', 'custodyStatus', 'currentRecipientName', 'currentDepartment', 'purchaseDate', 'purchaseCost', 'isActive'];
+const DEFINITIONS_URL = 'https://localhost:7027/api/fixed-asset-definitions';
+const CURRENCIES = ['TL', 'USD', 'EUR'];
+const ASSET_DEFINITION_FIELDS = [
+    { key: 'statusDefinitionId', kind: 'status', label: 'Varlık Durumu' },
+    { key: 'typeDefinitionId', kind: 'type', label: 'Varlık Türü' },
+    { key: 'groupDefinitionId', kind: 'group', label: 'Grup' },
+    { key: 'sectionDefinitionId', kind: 'section', label: 'Kısım' },
+    { key: 'usagePlaceDefinitionId', kind: 'usage-place', label: 'Sarf Yeri' },
+    { key: 'operationDefinitionId', kind: 'operation', label: 'İşletme' },
+];
+const KEYS = ['id', 'code', 'name', 'statusName', 'typeName', 'groupName', 'sectionName', 'usagePlaceName', 'operationName', 'parentAssetCode', 'ownerName', 'address', 'brand', 'model', 'expenseCenter', 'serialNumber', 'barcodeCode', 'maintenanceScore', 'purchaseDate', 'purchaseCost', 'minuteProductionCost', 'maintenanceCost', 'downtimeCost', 'isLine', 'isCirculatingAsset', 'isRentalAsset', 'isMainAsset', 'plateNumber', 'chassisNumber', 'engineNumber', 'color', 'responsibleName', 'responsiblePhone', 'requiresMaintenance', 'custodyStatus', 'currentRecipientName', 'currentDepartment', 'isActive'];
 const COLUMNS = [
     { key: 'id', label: 'ID', value: 'id' },
     { key: 'code', label: 'Varlık Kodu', value: 'code' },
-    { key: 'name', label: 'Varlık Adı', value: 'name' },
-    { key: 'category', label: 'Kategori', value: 'category' },
+    { key: 'name', label: 'Varlık Tanımı', value: 'name' },
+    { key: 'statusName', label: 'Varlık Durumu', value: (row) => row.statusName || '-' },
+    { key: 'typeName', label: 'Varlık Türü', value: (row) => row.typeName || '-' },
+    { key: 'groupName', label: 'Grup', value: (row) => row.groupName || '-' },
+    { key: 'sectionName', label: 'Kısım', value: (row) => row.sectionName || '-' },
+    { key: 'usagePlaceName', label: 'Sarf Yeri', value: (row) => row.usagePlaceName || '-' },
+    { key: 'operationName', label: 'İşletme', value: (row) => row.operationName || '-' },
+    { key: 'parentAssetCode', label: 'Bağlı Olduğu Varlık Kodu', value: (row) => row.parentAssetCode || '-' },
+    { key: 'address', label: 'Adres', value: (row) => row.address || '-' },
     { key: 'brand', label: 'Marka', value: (row) => row.brand || '-' },
     { key: 'model', label: 'Model', value: (row) => row.model || '-' },
     { key: 'serialNumber', label: 'Seri No', value: (row) => row.serialNumber || '-' },
+    { key: 'barcodeCode', label: 'Barkod Kodu', value: (row) => row.barcodeCode || '-' },
+    { key: 'expenseCenter', label: 'Gider Merkezi', value: (row) => row.expenseCenter || '-' },
     { key: 'plateNumber', label: 'Kapı / Plaka No', value: (row) => row.plateNumber || '-' },
-    { key: 'ownerName', label: 'Araç Sahibi', value: (row) => row.ownerName || '-' },
+    { key: 'ownerName', label: 'Cari Hesap Kartı', value: (row) => row.ownerName || '-' },
     { key: 'chassisNumber', label: 'Şase No', value: (row) => row.chassisNumber || '-' },
     { key: 'engineNumber', label: 'Motor No', value: (row) => row.engineNumber || '-' },
     { key: 'color', label: 'Renk', value: (row) => row.color || '-' },
@@ -38,19 +57,28 @@ const COLUMNS = [
     { key: 'currentRecipientName', label: 'Zimmetli Kişi', value: (row) => row.currentRecipientName || '-' },
     { key: 'currentDepartment', label: 'Zimmetli Birim', value: (row) => row.currentDepartment || '-' },
     { key: 'purchaseDate', label: 'Alış Tarihi', value: (row) => row.purchaseDate ? new Date(row.purchaseDate).toLocaleDateString('tr-TR') : '-' },
-    { key: 'purchaseCost', label: 'Alış Bedeli', value: (row) => row.purchaseCost == null ? '-' : Number(row.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) },
+    { key: 'maintenanceScore', label: 'Bakım Puanı', value: (row) => row.maintenanceScore ?? '-' },
+    { key: 'purchaseCost', label: 'Alış Fiyatı', value: (row) => row.purchaseCost == null ? '-' : `${Number(row.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${row.purchaseCurrencyCode || 'TL'}` },
+    { key: 'minuteProductionCost', label: 'Dakikalık Üretim Maliyeti', value: (row) => row.minuteProductionCost == null ? '-' : `${Number(row.minuteProductionCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${row.minuteProductionCurrencyCode || 'TL'}` },
+    { key: 'maintenanceCost', label: 'Bakım Maliyeti', value: (row) => row.maintenanceCost == null ? '-' : `${Number(row.maintenanceCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${row.maintenanceCurrencyCode || 'TL'}` },
+    { key: 'downtimeCost', label: 'Duruş Maliyeti', value: (row) => row.downtimeCost == null ? '-' : `${Number(row.downtimeCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${row.downtimeCurrencyCode || 'TL'}` },
+    { key: 'isLine', label: 'Hat', value: (row) => row.isLine ? 'Evet' : 'Hayır' },
+    { key: 'isCirculatingAsset', label: 'Dolaşan Varlık', value: (row) => row.isCirculatingAsset ? 'Evet' : 'Hayır' },
+    { key: 'isRentalAsset', label: 'Kiralık Varlık', value: (row) => row.isRentalAsset ? 'Evet' : 'Hayır' },
+    { key: 'isMainAsset', label: 'Ana Varlık', value: (row) => row.isMainAsset ? 'Evet' : 'Hayır' },
     { key: 'isActive', label: 'Aktif', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
 ];
-const EMPTY = { code: '', name: '', category: 'Genel', brand: '', model: '', serialNumber: '', plateNumber: '', ownerName: '', currentId: '', chassisNumber: '', engineNumber: '', color: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', purchaseCost: '', description: '', isActive: true };
-const FILTER_KEYS = { id: 'id', code: 'code', name: 'name', category: 'category', brand: 'brand', model: 'model', serialNumber: 'serialNumber', plateNumber: 'plateNumber', ownerName: 'ownerName', chassisNumber: 'chassisNumber', engineNumber: 'engineNumber', color: 'color', responsibleName: 'responsibleName', responsiblePhone: 'responsiblePhone', requiresMaintenance: 'requiresMaintenance', custodyStatus: 'custodyStatus', currentRecipientName: 'currentRecipientName', currentDepartment: 'currentDepartment', purchaseDate: 'purchaseDate', purchaseCost: 'purchaseCost', isActive: 'status' };
-const FILTER_HINTS = { id: 'Ara', code: 'İçerir…', name: 'İçerir…', category: 'İçerir…', brand: 'İçerir…', model: 'İçerir…', serialNumber: 'İçerir…', plateNumber: 'İçerir…', ownerName: 'İçerir…', chassisNumber: 'İçerir…', engineNumber: 'İçerir…', color: 'İçerir…', responsibleName: 'İçerir…', responsiblePhone: 'İçerir…', requiresMaintenance: 'Gerektirir/Gerektirmez', custodyStatus: 'Boşta/Zimmetli', currentRecipientName: 'İçerir…', currentDepartment: 'İçerir…', purchaseDate: 'İçerir…', purchaseCost: 'Ara…', isActive: 'Aktif/Pasif' };
-const DEFAULT_WIDTHS = { id: 65, code: 145, name: 200, category: 130, brand: 120, model: 120, serialNumber: 135, plateNumber: 135, ownerName: 150, chassisNumber: 145, engineNumber: 145, color: 100, responsibleName: 145, responsiblePhone: 125, requiresMaintenance: 150, custodyStatus: 125, currentRecipientName: 160, currentDepartment: 140, purchaseDate: 115, purchaseCost: 125, isActive: 85 };
+const EMPTY = { code: '', name: '', category: 'Genel', statusDefinitionId: '', typeDefinitionId: '', groupDefinitionId: '', sectionDefinitionId: '', usagePlaceDefinitionId: '', operationDefinitionId: '', parentAssetCode: '', address: '', expenseCenter: '', barcodeCode: '', maintenanceScore: '', purchaseCost: '', purchaseCurrencyCode: 'TL', minuteProductionCost: '', minuteProductionCurrencyCode: 'TL', maintenanceCost: '', maintenanceCurrencyCode: 'TL', downtimeCost: '', downtimeCurrencyCode: 'TL', isLine: false, isCirculatingAsset: false, isRentalAsset: false, isMainAsset: false, brand: '', model: '', serialNumber: '', plateNumber: '', ownerName: '', currentId: '', chassisNumber: '', engineNumber: '', color: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', description: '', isActive: true };
+const FILTER_KEYS = Object.fromEntries(KEYS.map((key) => [key, key === 'isActive' ? 'status' : key]));
+const FILTER_HINTS = Object.fromEntries(KEYS.map((key) => [key, ['isActive'].includes(key) ? 'Aktif/Pasif' : key === 'requiresMaintenance' ? 'Gerektirir/Gerektirmez' : key === 'custodyStatus' ? 'Boşta/Zimmetli' : 'İçerir…']));
+const DEFAULT_WIDTHS = Object.fromEntries(KEYS.map((key) => [key, key === 'id' ? 65 : key === 'code' ? 145 : key === 'name' ? 200 : 145]));
 const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
 const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
 
 function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl+D' } }) {
     const [assets, setAssets] = useState([]);
     const [currents, setCurrents] = useState([]);
+    const [definitions, setDefinitions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -81,14 +109,17 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     const fetchAssets = useCallback(async () => {
         try {
             setError('');
-            const [response, currentsResponse] = await Promise.all([
+            const [response, currentsResponse, definitionsResponse] = await Promise.all([
                 apiFetch(API_URL),
                 canReadCurrents ? apiFetch(CURRENTS_URL) : Promise.resolve(null),
+                apiFetch(DEFINITIONS_URL),
             ]);
             if (!response.ok) throw new Error('Demirbaş listesi alınamadı.');
             if (currentsResponse && !currentsResponse.ok) throw new Error('Cari sahip listesi alınamadı.');
+            if (!definitionsResponse.ok) throw new Error('Varlık tanım listeleri alınamadı.');
             setAssets(await response.json());
             setCurrents(currentsResponse ? await currentsResponse.json() : []);
+            setDefinitions(await definitionsResponse.json());
         } catch (fetchError) {
             setError(fetchError.message || 'Demirbaş listesi alınamadı.');
         } finally { setLoading(false); }
@@ -145,13 +176,44 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     const openEdit = (asset) => {
         if (!hasPermission('fixed-assets.update')) return;
         setEditingId(asset.id);
-        setForm({ ...EMPTY, ...asset, currentId: asset.currentId ? String(asset.currentId) : '', purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '', purchaseCost: asset.purchaseCost ?? '' });
+        setForm({
+            ...EMPTY,
+            ...asset,
+            currentId: asset.currentId ? String(asset.currentId) : '',
+            statusDefinitionId: asset.statusDefinitionId ? String(asset.statusDefinitionId) : '',
+            typeDefinitionId: asset.typeDefinitionId ? String(asset.typeDefinitionId) : '',
+            groupDefinitionId: asset.groupDefinitionId ? String(asset.groupDefinitionId) : '',
+            sectionDefinitionId: asset.sectionDefinitionId ? String(asset.sectionDefinitionId) : '',
+            usagePlaceDefinitionId: asset.usagePlaceDefinitionId ? String(asset.usagePlaceDefinitionId) : '',
+            operationDefinitionId: asset.operationDefinitionId ? String(asset.operationDefinitionId) : '',
+            purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '',
+            purchaseCost: asset.purchaseCost ?? '',
+            maintenanceScore: asset.maintenanceScore ?? '',
+            minuteProductionCost: asset.minuteProductionCost ?? '',
+            maintenanceCost: asset.maintenanceCost ?? '',
+            downtimeCost: asset.downtimeCost ?? '',
+        });
         setError(''); setMessage(''); setModalOpen(true);
     };
 
     const saveAsset = async (event) => {
         event.preventDefault(); setError(''); setMessage('');
-        const body = { ...form, currentId: form.currentId ? Number(form.currentId) : null, purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost), purchaseDate: form.purchaseDate || null };
+        const body = {
+            ...form,
+            currentId: form.currentId ? Number(form.currentId) : null,
+            statusDefinitionId: form.statusDefinitionId ? Number(form.statusDefinitionId) : null,
+            typeDefinitionId: form.typeDefinitionId ? Number(form.typeDefinitionId) : null,
+            groupDefinitionId: form.groupDefinitionId ? Number(form.groupDefinitionId) : null,
+            sectionDefinitionId: form.sectionDefinitionId ? Number(form.sectionDefinitionId) : null,
+            usagePlaceDefinitionId: form.usagePlaceDefinitionId ? Number(form.usagePlaceDefinitionId) : null,
+            operationDefinitionId: form.operationDefinitionId ? Number(form.operationDefinitionId) : null,
+            purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost),
+            maintenanceScore: form.maintenanceScore === '' ? null : Number(form.maintenanceScore),
+            minuteProductionCost: form.minuteProductionCost === '' ? null : Number(form.minuteProductionCost),
+            maintenanceCost: form.maintenanceCost === '' ? null : Number(form.maintenanceCost),
+            downtimeCost: form.downtimeCost === '' ? null : Number(form.downtimeCost),
+            purchaseDate: form.purchaseDate || null,
+        };
         try {
             const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
                 method: editingId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -172,21 +234,55 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     const clearFilters = () => { setFilters(Object.fromEntries(KEYS.map((key) => [FILTER_KEYS[key], '']))); setPage(1); };
     const formatCell = (asset, key) => {
         if (key === 'purchaseDate') return asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString('tr-TR') : '-';
-        if (key === 'purchaseCost') return asset.purchaseCost == null ? '-' : Number(asset.purchaseCost).toLocaleString('tr-TR', { minimumFractionDigits: 2 });
+        if (['purchaseCost', 'minuteProductionCost', 'maintenanceCost', 'downtimeCost'].includes(key)) {
+            const currencyKey = { purchaseCost: 'purchaseCurrencyCode', minuteProductionCost: 'minuteProductionCurrencyCode', maintenanceCost: 'maintenanceCurrencyCode', downtimeCost: 'downtimeCurrencyCode' }[key];
+            return asset[key] == null ? '-' : `${Number(asset[key]).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ${asset[currencyKey] || 'TL'}`;
+        }
         if (key === 'custodyStatus') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.currentRecipientName ? '#fef3c7' : '#dcfce7', color: asset.currentRecipientName ? '#92400e' : '#166534' }}>{asset.currentRecipientName ? 'Zimmetli' : 'Boşta'}</span>;
         if (key === 'isActive') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.isActive ? '#dcfce7' : '#fee2e2', color: asset.isActive ? '#166534' : '#991b1b' }}>{asset.isActive ? 'Aktif' : 'Pasif'}</span>;
         if (key === 'requiresMaintenance') return <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '12px', background: asset.requiresMaintenance ? '#dbeafe' : '#f1f5f9', color: asset.requiresMaintenance ? '#1e40af' : '#475569' }}>{asset.requiresMaintenance ? 'Gerektirir' : 'Gerektirmez'}</span>;
+        if (['isLine', 'isCirculatingAsset', 'isRentalAsset', 'isMainAsset'].includes(key)) return asset[key] ? 'Evet' : 'Hayır';
         return asset[key] ?? '-';
     };
     const ownerOptions = currents.slice();
     if (form.currentId && !ownerOptions.some((current) => String(current.id) === form.currentId)) {
         ownerOptions.push({ id: Number(form.currentId), code: '', name: form.ownerName || 'Pasif cari', isActive: false });
     }
+    const renderTextField = (key, label, required = false, maxLength = 200) => (
+        <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+            {label}{required && <span style={{ color: '#dc2626' }}> *</span>}
+            <input required={required} maxLength={maxLength} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
+        </label>
+    );
+    const renderDefinitionField = ({ key, kind, label }) => (
+        <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+            {label}<span style={{ color: '#dc2626' }}> *</span>
+            <select required value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                <option value="">Seçin</option>
+                {definitions.filter((definition) => definition.kind === kind).map((definition) => (
+                    <option key={definition.id} value={definition.id} disabled={!definition.isActive}>
+                        {definition.code} · {definition.name}{definition.isActive ? '' : ' (Pasif)'}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+    const renderAmountField = (key, label, currencyKey) => (
+        <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+            {label}
+            <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
+                <input type="number" min="0" step="0.01" value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, fontWeight: 400 }} />
+                <select aria-label={`${label} para birimi`} value={form[currencyKey]} onChange={(event) => setForm((current) => ({ ...current, [currencyKey]: event.target.value }))} style={{ ...INPUT_STYLE, width: '82px', fontWeight: 400 }}>
+                    {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                </select>
+            </div>
+        </label>
+    );
 
     if (isFilterView) {
         return (
             <PageFilterView
-                title="Varlık Tanımları"
+                title="Varlık Listesi"
                 onApply={() => setIsFilterView(false)}
                 onClear={clearFilters}
             >
@@ -212,7 +308,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
         <div style={{ padding: '24px 32px', backgroundColor: '#ffffff', minHeight: 'calc(100vh - 58px)', textAlign: 'left', color: '#1e293b' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px', gap: '14px', flexWrap: 'wrap' }}>
                     <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '18px' }}>
-                                Varlık Tanımları
+                                Varlık Listesi
                         <DefinitionExcelTransfer screenId="asset-cards" />
                         <ColumnVisibilityMenu columns={COLUMNS} hiddenColumns={hiddenColumns} setHiddenColumns={setHiddenColumns} draggedColumn={draggedColumn} setDraggedColumn={setDraggedColumn} />
                     </h2>
@@ -253,30 +349,71 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
             {modalOpen && <div className="hys-full-page-editor" role="presentation">
                 <form onSubmit={saveAsset} style={{ width: 'min(720px, 96vw)', maxHeight: '92vh', overflowY: 'auto', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
                     <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>{editingId ? 'Demirbaş Kartını Düzenle' : 'Yeni Demirbaş Kartı'}</h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                        {[['code', 'Varlık Kodu', true, 40], ['name', 'Varlık Adı', true, 150], ['category', 'Kategori', true, 80], ['brand', 'Marka', false, 100], ['model', 'Model', false, 100], ['serialNumber', 'Seri Numarası', false, 100], ['plateNumber', 'Kapı / Plaka No', false, 50], ['chassisNumber', 'Şase No', false, 100], ['engineNumber', 'Motor No', false, 100], ['color', 'Renk', false, 80], ['responsibleName', 'Sorumlu', false, 100], ['responsiblePhone', 'Telefon', false, 40]].map(([key, label, required, maxLength]) => <label key={key} style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{label}<input required={!!required} maxLength={maxLength} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>)}
-                        {canReadCurrents ? (
-                            <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari / Araç Sahibi
-                                <select value={form.currentId} onChange={(event) => {
-                                    const current = ownerOptions.find((item) => String(item.id) === event.target.value);
-                                    setForm((previous) => ({ ...previous, currentId: event.target.value, ownerName: current?.name || '' }));
-                                }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
-                                    <option value="">Cari seçilmedi</option>
-                                    {ownerOptions.map((current) => <option key={current.id} value={current.id} disabled={current.isActive === false}>{current.code ? `${current.code} - ` : ''}{current.name}{current.isActive === false ? ' (Pasif)' : ''}</option>)}
-                                </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+                        <section style={{ display: 'grid', alignContent: 'start', gap: '11px' }}>
+                            <h3 style={{ margin: '0 0 2px', fontSize: '15px' }}>Genel Bilgiler</h3>
+                            {renderTextField('code', 'Varlık Kodu', true, 40)}
+                            {renderTextField('name', 'Varlık Tanımı', true, 150)}
+                            {ASSET_DEFINITION_FIELDS.map(renderDefinitionField)}
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Bakım Puanı
+                                <input type="number" min="0" step="0.01" value={form.maintenanceScore} onChange={(event) => setForm((current) => ({ ...current, maintenanceScore: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
                             </label>
-                        ) : (
-                            <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Araç Sahibi
-                                <input maxLength={150} readOnly={!!form.currentId} value={form.ownerName || ''} onChange={(event) => setForm((current) => ({ ...current, ownerName: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, background: form.currentId ? '#f1f5f9' : '#fff' }} />
-                                <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', fontWeight: 400, color: '#64748b' }}>Cari seçimi için Cari görüntüleme yetkisi gerekir.</span>
+                            {renderAmountField('purchaseCost', 'Alış Fiyatı', 'purchaseCurrencyCode')}
+                            {renderAmountField('minuteProductionCost', 'Dakikalık Üretim Maliyeti', 'minuteProductionCurrencyCode')}
+                            {renderAmountField('maintenanceCost', 'Bakım Maliyeti', 'maintenanceCurrencyCode')}
+                            {renderAmountField('downtimeCost', 'Duruş Maliyeti', 'downtimeCurrencyCode')}
+                            {[
+                                ['isLine', 'Hat'],
+                                ['isCirculatingAsset', 'Dolaşan Varlık'],
+                                ['isRentalAsset', 'Kiralık Varlık'],
+                                ['isMainAsset', 'Ana Varlık'],
+                                ['isActive', 'Kayıt Kullanımda'],
+                            ].map(([key, label]) => (
+                                <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155' }}>
+                                    <input type="checkbox" checked={!!form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.checked }))} /> {label}
+                                </label>
+                            ))}
+                        </section>
+                        <section style={{ display: 'grid', alignContent: 'start', gap: '11px' }}>
+                            <h3 style={{ margin: '0 0 2px', fontSize: '15px' }}>Diğer Bilgiler</h3>
+                            {renderTextField('parentAssetCode', 'Bağlı Olduğu Varlık Kodu', false, 40)}
+                            {canReadCurrents ? (
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari Hesap Kartı
+                                    <select value={form.currentId} onChange={(event) => {
+                                        const current = ownerOptions.find((item) => String(item.id) === event.target.value);
+                                        setForm((previous) => ({ ...previous, currentId: event.target.value, ownerName: current?.name || '' }));
+                                    }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                                        <option value="">Cari seçilmedi</option>
+                                        {ownerOptions.map((current) => <option key={current.id} value={current.id} disabled={current.isActive === false}>{current.code ? `${current.code} - ` : ''}{current.name}{current.isActive === false ? ' (Pasif)' : ''}</option>)}
+                                    </select>
+                                </label>
+                            ) : (
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari Hesap Kartı
+                                    <input maxLength={150} readOnly={!!form.currentId} value={form.ownerName || ''} onChange={(event) => setForm((current) => ({ ...current, ownerName: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, background: form.currentId ? '#f1f5f9' : '#fff' }} />
+                                    <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', fontWeight: 400, color: '#64748b' }}>Cari seçimi için Cari görüntüleme yetkisi gerekir.</span>
+                                </label>
+                            )}
+                            {renderTextField('address', 'Adres', false, 200)}
+                            {renderTextField('brand', 'Marka', false, 100)}
+                            {renderTextField('model', 'Model', false, 100)}
+                            {renderTextField('expenseCenter', 'Gider Merkezi', false, 100)}
+                            {renderTextField('serialNumber', 'Seri No', false, 100)}
+                            {renderTextField('barcodeCode', 'Barkod Kodu', false, 100)}
+                            {renderTextField('plateNumber', 'Kapı / Plaka No', false, 50)}
+                            {renderTextField('chassisNumber', 'Şase No', false, 100)}
+                            {renderTextField('engineNumber', 'Motor No', false, 100)}
+                            {renderTextField('color', 'Renk', false, 80)}
+                            {renderTextField('responsibleName', 'Sorumlu', false, 100)}
+                            {renderTextField('responsiblePhone', 'Telefon', false, 40)}
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Tarihi
+                                <input type="date" value={form.purchaseDate || ''} onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
                             </label>
-                        )}
-                        <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Tarihi<input type="date" value={form.purchaseDate || ''} onChange={(event) => setForm((current) => ({ ...current, purchaseDate: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
-                        <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Alış Bedeli<input type="number" min="0" step="0.01" value={form.purchaseCost ?? ''} onChange={(event) => setForm((current) => ({ ...current, purchaseCost: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Açıklama
+                                <textarea value={form.description || ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, resize: 'vertical' }} />
+                            </label>
+                        </section>
                     </div>
-                    <label style={{ display: 'block', marginTop: '12px', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Açıklama<textarea value={form.description || ''} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, resize: 'vertical' }} /></label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '14px 0 8px' }}><input type="checkbox" checked={!!form.requiresMaintenance} onChange={(event) => setForm((current) => ({ ...current, requiresMaintenance: event.target.checked }))} /> Bakım gerektirir; İş Emri varlık listesinde göster</label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '8px 0 14px' }}><input type="checkbox" checked={!!form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Aktif</label>
                     {editingId && <EntityAttachments entityType="assets" entityId={editingId} permissionModule="fixed-assets" embedded onSaveRef={attachmentSaveRef} />}
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setModalOpen(false)}>İptal</ActionButton><button type="submit" style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>Kaydet</button></div>

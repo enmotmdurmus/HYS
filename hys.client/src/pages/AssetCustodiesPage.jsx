@@ -16,8 +16,10 @@ import PageViewTabs from '../components/PageViewTabs';
 
 const API_URL = 'https://localhost:7027/api/asset-custodies';
 const ASSETS_URL = 'https://localhost:7027/api/fixedassets';
-const KEYS = ['id', 'assetCode', 'assetName', 'recipientName', 'department', 'assignedAt', 'returnedAt', 'status', 'assignmentNote', 'returnNote'];
+const LOOKUPS_URL = `${API_URL}/lookups`;
+const KEYS = ['id', 'assetCode', 'assetName', 'recipientName', 'department', 'assignedAt', 'returnedAt', 'returnDestination', 'status', 'assignmentNote', 'returnNote'];
 const formatDate = (value) => value ? new Date(value).toLocaleString('tr-TR') : '-';
+const getStatus = (row) => row.returnedAt ? row.returnDestinationType === 'personnel' ? 'Devredildi' : 'İade Edildi' : 'Zimmette';
 const COLUMNS = [
     { key: 'id', label: 'ID', value: 'id' },
     { key: 'assetCode', label: 'Demirbaş Kodu', value: 'assetCode' },
@@ -26,17 +28,20 @@ const COLUMNS = [
     { key: 'department', label: 'Birim', value: (row) => row.department || '-' },
     { key: 'assignedAt', label: 'Zimmet Tarihi', value: (row) => formatDate(row.assignedAt) },
     { key: 'returnedAt', label: 'İade Tarihi', value: (row) => formatDate(row.returnedAt) },
-    { key: 'status', label: 'Durum', value: (row) => row.returnedAt ? 'İade Edildi' : 'Zimmette' },
+    { key: 'returnDestination', label: 'İade / Devir Hedefi', value: (row) => row.returnDestinationName || '-' },
+    { key: 'status', label: 'Durum', value: getStatus },
     { key: 'assignmentNote', label: 'Zimmet Notu', value: (row) => row.assignmentNote || '-' },
     { key: 'returnNote', label: 'İade Notu', value: (row) => row.returnNote || '-' },
 ];
-const WIDTHS = { id: 60, assetCode: 135, assetName: 190, recipientName: 160, department: 130, assignedAt: 150, returnedAt: 150, status: 115, assignmentNote: 180, returnNote: 180 };
+const WIDTHS = { id: 60, assetCode: 135, assetName: 190, recipientName: 160, department: 130, assignedAt: 150, returnedAt: 150, returnDestination: 170, status: 115, assignmentNote: 180, returnNote: 180 };
 const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
 const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
 
 function AssetCustodiesPage() {
     const [records, setRecords] = useState([]);
     const [assets, setAssets] = useState([]);
+    const [personnel, setPersonnel] = useState([]);
+    const [warehouses, setWarehouses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -58,9 +63,12 @@ function AssetCustodiesPage() {
     });
     const [draggedColumn, setDraggedColumn] = useState(null);
     const [assignOpen, setAssignOpen] = useState(false);
+    const [transferOpen, setTransferOpen] = useState(false);
     const [returnOpen, setReturnOpen] = useState(false);
     const [isFilterView, setIsFilterView] = useState(false);
-    const [assignment, setAssignment] = useState({ assetId: '', recipientName: '', department: '', assignmentNote: '' });
+    const [assignment, setAssignment] = useState({ assetId: '', personnelId: '', assignmentNote: '' });
+    const [transfer, setTransfer] = useState({ personnelId: '', assignmentNote: '' });
+    const [returnDestination, setReturnDestination] = useState({ destinationType: 'warehouse', warehouseId: '', department: '' });
     const [returnNote, setReturnNote] = useState('');
     const [saving, setSaving] = useState(false);
     const { groupKeys, setGroupKeys } = useTableGrouping('asset-custodies', KEYS);
@@ -68,11 +76,13 @@ function AssetCustodiesPage() {
     const fetchData = useCallback(async () => {
         try {
             setError('');
-            const [custodyResponse, assetResponse] = await Promise.all([apiFetch(API_URL), apiFetch(ASSETS_URL)]);
-            if (!custodyResponse.ok || !assetResponse.ok) throw new Error('Zimmet veya demirbaş listesi alınamadı.');
-            const [custodyData, assetData] = await Promise.all([custodyResponse.json(), assetResponse.json()]);
+            const [custodyResponse, assetResponse, lookupResponse] = await Promise.all([apiFetch(API_URL), apiFetch(ASSETS_URL), apiFetch(LOOKUPS_URL)]);
+            if (!custodyResponse.ok || !assetResponse.ok || !lookupResponse.ok) throw new Error('Zimmet, demirbaş veya teslim hedefi listesi alınamadı.');
+            const [custodyData, assetData, lookupData] = await Promise.all([custodyResponse.json(), assetResponse.json(), lookupResponse.json()]);
             setRecords(custodyData);
             setAssets(assetData);
+            setPersonnel(lookupData.personnel);
+            setWarehouses(lookupData.warehouses);
         } catch (fetchError) { setError(fetchError.message || 'Veriler alınamadı.'); }
         finally { setLoading(false); }
     }, []);
@@ -88,6 +98,7 @@ function AssetCustodiesPage() {
     const orderedColumns = useMemo(() => visibleColumns.map((key) => COLUMNS.find((column) => column.key === key)).filter(Boolean), [visibleColumns]);
     const selectedRecord = records.find((record) => record.id === selectedId) || null;
     const availableAssets = assets.filter((asset) => asset.isActive && !records.some((record) => record.assetId === asset.id && !record.returnedAt));
+    const transferPersonnel = personnel.filter((person) => person.id !== selectedRecord?.personnelId);
     const hasActiveFilter = statusFilter !== 'all' || Object.values(filters).some((value) => String(value).trim() !== '');
 
     const filteredRows = useMemo(() => records.filter((record) => {
@@ -104,7 +115,8 @@ function AssetCustodiesPage() {
     }), [records, filters, statusFilter]);
     const sortedRows = useMemo(() => sortRows(filteredRows, sortConfig, (row, key) => {
         if (key === 'assignedAt' || key === 'returnedAt') return row[key] ? new Date(row[key]).getTime() : null;
-        if (key === 'status') return row.returnedAt ? 'İade Edildi' : 'Zimmette';
+        if (key === 'status') return getStatus(row);
+        if (key === 'returnDestination') return row.returnDestinationName;
         return row[key];
     }), [filteredRows, sortConfig]);
     const pagination = paginateRows(sortedRows, page, pageSize);
@@ -158,10 +170,29 @@ function AssetCustodiesPage() {
     const submitAssignment = async (event) => {
         event.preventDefault(); setSaving(true); setError(''); setMessage('');
         try {
-            const response = await apiFetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...assignment, assetId: Number(assignment.assetId) }) });
+            const response = await apiFetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...assignment, assetId: Number(assignment.assetId), personnelId: Number(assignment.personnelId) }) });
             if (!response.ok) throw new Error(await readApiError(response, 'Zimmet kaydedilemedi.'));
-            setAssignOpen(false); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' });
+            setAssignOpen(false); setAssignment({ assetId: '', personnelId: '', assignmentNote: '' });
             setMessage('Zimmet kaydedildi.'); await fetchData();
+        } catch (saveError) { setError(saveError.message); }
+        finally { setSaving(false); }
+    };
+
+    const submitTransfer = async (event) => {
+        event.preventDefault();
+        if (!selectedRecord) return;
+        setSaving(true); setError(''); setMessage('');
+        try {
+            const response = await apiFetch(`${API_URL}/${selectedRecord.id}/transfer`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...transfer, personnelId: Number(transfer.personnelId) }),
+            });
+            if (!response.ok) throw new Error(await readApiError(response, 'Zimmet devredilemedi.'));
+            setTransferOpen(false);
+            setTransfer({ personnelId: '', assignmentNote: '' });
+            setMessage('Zimmet yeni personele devredildi.');
+            await fetchData();
         } catch (saveError) { setError(saveError.message); }
         finally { setSaving(false); }
     };
@@ -171,7 +202,15 @@ function AssetCustodiesPage() {
         if (!selectedRecord) return;
         setSaving(true); setError(''); setMessage('');
         try {
-            const response = await apiFetch(`${API_URL}/${selectedRecord.id}/return`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnNote }) });
+            const response = await apiFetch(`${API_URL}/${selectedRecord.id}/return`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    ...returnDestination,
+                    warehouseId: returnDestination.destinationType === 'warehouse' ? Number(returnDestination.warehouseId) : null,
+                    returnNote,
+                }),
+            });
             if (!response.ok) throw new Error(await readApiError(response, 'İade kaydedilemedi.'));
             setReturnOpen(false); setReturnNote(''); setMessage('Demirbaş iadesi kaydedildi.'); await fetchData();
         } catch (saveError) { setError(saveError.message); }
@@ -247,11 +286,12 @@ function AssetCustodiesPage() {
             {error && <div role="alert" style={{ ...panelStyle, marginBottom: '12px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
             {message && <div role="status" style={{ ...panelStyle, marginBottom: '12px', background: '#dcfce7', color: '#166534' }}>{message}</div>}
             <div className="hys-table-actions" role="toolbar" aria-label="Zimmet tablosu işlemleri">
-                <button type="button" data-new-record="true" onClick={() => { setError(''); setAssignment({ assetId: '', recipientName: '', department: '', assignmentNote: '' }); setAssignOpen(true); }} disabled={!hasPermission('asset-custodies.create') || availableAssets.length === 0} style={{ padding: '10px 20px', background: availableAssets.length ? '#2563eb' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: availableAssets.length ? 'pointer' : 'not-allowed' }}>＋ Zimmet Ver</button>
-                <button type="button" onClick={() => { setError(''); setReturnOpen(true); }} disabled={!hasPermission('asset-custodies.update') || !selectedRecord || !!selectedRecord.returnedAt} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#0f766e' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>↩ İade Al</button>
+                <button type="button" data-new-record="true" onClick={() => { setError(''); setAssignment({ assetId: '', personnelId: '', assignmentNote: '' }); setAssignOpen(true); }} disabled={!hasPermission('asset-custodies.create') || availableAssets.length === 0 || personnel.length === 0} style={{ padding: '10px 20px', background: availableAssets.length && personnel.length ? '#2563eb' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: availableAssets.length && personnel.length ? 'pointer' : 'not-allowed' }}>＋ Zimmet Ver</button>
+                <button type="button" onClick={() => { setError(''); setTransfer({ personnelId: '', assignmentNote: '' }); setTransferOpen(true); }} disabled={!hasPermission('asset-custodies.update') || !selectedRecord || !!selectedRecord.returnedAt || transferPersonnel.length === 0} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#7c3aed' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>⇄ Kişiye Devret</button>
+                <button type="button" onClick={() => { setError(''); setReturnDestination({ destinationType: 'warehouse', warehouseId: '', department: '' }); setReturnNote(''); setReturnOpen(true); }} disabled={!hasPermission('asset-custodies.update') || !selectedRecord || !!selectedRecord.returnedAt} style={{ padding: '10px 20px', background: selectedRecord && !selectedRecord.returnedAt ? '#0f766e' : '#cbd5e1', color: selectedRecord && !selectedRecord.returnedAt ? '#fff' : '#64748b', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord && !selectedRecord.returnedAt ? 'pointer' : 'not-allowed' }}>↩ İade Al</button>
                 <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord || !hasPermission('asset-custodies.export-pdf')} style={{ padding: '10px 20px', background: selectedRecord ? '#475569' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>▤ Zimmet Tutanağı PDF</button>
                 <button type="button" onClick={() => printCustodyReceipt(selectedRecord)} disabled={!selectedRecord || !hasPermission('asset-custodies.print')} style={{ padding: '10px 20px', background: selectedRecord ? '#64748b' : '#cbd5e1', color: '#fff', border: 0, borderRadius: '6px', fontWeight: 600, cursor: selectedRecord ? 'pointer' : 'not-allowed' }}>🖨 Yazdır</button>
-                <span className="hys-table-actions__hint">Demirbaş aynı anda yalnızca bir kişiye zimmetlenebilir.</span>
+                <span className="hys-table-actions__hint">Demirbaş aynı anda tek personelde zimmetli olabilir; depo veya departmana iade edilebilir.</span>
             </div>
             <ColumnGroupingBar columns={COLUMNS} groupKeys={groupKeys} setGroupKeys={setGroupKeys} permissionModule="asset-custodies" />
             <div style={{ overflowX: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
@@ -271,18 +311,34 @@ function AssetCustodiesPage() {
                 <form onSubmit={submitAssignment} style={{ width: 'min(560px, 96vw)', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
                     <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>Demirbaş Zimmetle</h2>
                     <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Demirbaş<select required value={assignment.assetId} onChange={(event) => setAssignment((current) => ({ ...current, assetId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }}><option value="">Demirbaş seçin</option>{availableAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.code} · {asset.name}</option>)}</select></label>
-                    <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Teslim alan kişi<input required maxLength={150} value={assignment.recipientName} onChange={(event) => setAssignment((current) => ({ ...current, recipientName: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }} /></label>
-                    <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Birim<input maxLength={120} value={assignment.department} onChange={(event) => setAssignment((current) => ({ ...current, department: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }} /></label>
+                            <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Teslim alan personel<select required value={assignment.personnelId} onChange={(event) => setAssignment((current) => ({ ...current, personnelId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }}><option value="">Personel seçin</option>{personnel.map((person) => <option key={person.id} value={person.id}>{person.name}{person.department ? ` · ${person.department}` : ''}</option>)}</select></label>
                     <label style={{ display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>Zimmet notu<textarea maxLength={2000} rows={3} value={assignment.assignmentNote} onChange={(event) => setAssignment((current) => ({ ...current, assignmentNote: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', resize: 'vertical' }} /></label>
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setAssignOpen(false)}>İptal</ActionButton><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#2563eb', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'Zimmetle'}</button></div>
                 </form>
             </div>}
 
+                    {transferOpen && selectedRecord && <div className="hys-full-page-editor" role="presentation">
+                        <form onSubmit={submitTransfer} style={{ width: 'min(560px, 96vw)', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
+                            <h2 style={{ margin: '0 0 10px', fontSize: '19px' }}>Zimmeti Başka Personele Devret</h2>
+                            <p style={{ color: '#475569', fontSize: '13px' }}>{selectedRecord.assetCode} · {selectedRecord.assetName} / Mevcut kişi: {selectedRecord.recipientName}</p>
+                            <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Teslim alan personel<select required value={transfer.personnelId} onChange={(event) => setTransfer((current) => ({ ...current, personnelId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }}><option value="">Personel seçin</option>{transferPersonnel.map((person) => <option key={person.id} value={person.id}>{person.name}{person.department ? ` · ${person.department}` : ''}</option>)}</select></label>
+                            <label style={{ display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>Devir notu<textarea maxLength={2000} rows={3} value={transfer.assignmentNote} onChange={(event) => setTransfer((current) => ({ ...current, assignmentNote: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', resize: 'vertical' }} /></label>
+                            {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setTransferOpen(false)}>İptal</ActionButton><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#7c3aed', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'Devret'}</button></div>
+                        </form>
+                    </div>}
+
             {returnOpen && selectedRecord && <div className="hys-full-page-editor" role="presentation">
                 <form onSubmit={submitReturn} style={{ width: 'min(500px, 96vw)', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
                     <h2 style={{ margin: '0 0 10px', fontSize: '19px' }}>Demirbaş İadesi</h2>
                     <p style={{ color: '#475569', fontSize: '13px' }}>{selectedRecord.assetCode} · {selectedRecord.assetName} / {selectedRecord.recipientName}</p>
+                            <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>İade hedefi<select required value={returnDestination.destinationType} onChange={(event) => setReturnDestination({ destinationType: event.target.value, warehouseId: '', department: '' })} style={{ ...INPUT_STYLE, marginTop: '5px' }}><option value="warehouse">Depo</option><option value="department">Departman</option></select></label>
+                            {returnDestination.destinationType === 'warehouse' ? (
+                                <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Depo<select required value={returnDestination.warehouseId} onChange={(event) => setReturnDestination((current) => ({ ...current, warehouseId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }}><option value="">Depo seçin</option>{warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.code} · {warehouse.name}</option>)}</select></label>
+                            ) : (
+                                <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Departman<input required maxLength={120} value={returnDestination.department} onChange={(event) => setReturnDestination((current) => ({ ...current, department: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px' }} /></label>
+                            )}
                     <label style={{ display: 'block', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>İade notu<textarea maxLength={2000} rows={3} value={returnNote} onChange={(event) => setReturnNote(event.target.value)} style={{ ...INPUT_STYLE, marginTop: '5px', resize: 'vertical' }} /></label>
                     {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}><ActionButton action="cancel" variant="secondary" onClick={() => setReturnOpen(false)}>İptal</ActionButton><button type="submit" disabled={saving} style={{ ...BUTTON_STYLE, border: 0, background: '#0f766e', color: '#fff' }}>{saving ? 'Kaydediliyor…' : 'İadeyi Kaydet'}</button></div>

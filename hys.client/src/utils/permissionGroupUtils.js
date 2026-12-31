@@ -2,7 +2,7 @@ const PERMISSION_GROUP_ORDER = [
     'Malzeme',
     'Stok',
     'Demirbaş & Zimmet',
-    'Cari Yönetimi',
+    'Varlık Yönetimi',
     'Finans Yönetimi',
     'Bakım Yönetimi',
     'Personel',

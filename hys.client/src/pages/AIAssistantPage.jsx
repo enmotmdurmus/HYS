@@ -14,6 +14,7 @@ const MATERIAL_UNITS_URL = 'https://localhost:7027/api/material-units';
 const MOVEMENTS_URL = 'https://localhost:7027/api/itemmovements';
 const ADMIN_URL = 'https://localhost:7027/api/admin';
 const FIXED_ASSETS_URL = 'https://localhost:7027/api/fixedassets';
+const FIXED_ASSET_DEFINITIONS_URL = 'https://localhost:7027/api/fixed-asset-definitions';
 const CUSTODIES_URL = 'https://localhost:7027/api/asset-custodies';
 const CONTRACTS_URL = 'https://localhost:7027/api/sales-contracts';
 const BILLINGS_URL = 'https://localhost:7027/api/progress-billings';
@@ -1324,10 +1325,28 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
         setCreatingMessageIndex(messageIndex);
         updateMessageAction(messageIndex, (current) => ({ ...current, status: 'saving', error: '' }));
         try {
+            const definitionsResponse = await apiFetch(FIXED_ASSET_DEFINITIONS_URL);
+            if (!definitionsResponse.ok) throw new Error('Varlık tanımları alınamadı; varlık oluşturulmadı.');
+            const definitions = await definitionsResponse.json();
+            const requiredKinds = [
+                ['statusDefinitionId', 'status', 'varlık durumu'],
+                ['typeDefinitionId', 'type', 'varlık türü'],
+                ['groupDefinitionId', 'group', 'grup'],
+                ['sectionDefinitionId', 'section', 'kısım'],
+                ['usagePlaceDefinitionId', 'usage-place', 'sarf yeri'],
+                ['operationDefinitionId', 'operation', 'işletme'],
+            ];
+            const selectedDefinitions = {};
+            for (const [field, kind, label] of requiredKinds) {
+                const options = definitions.filter((definition) => definition.kind === kind && definition.isActive);
+                if (options.length !== 1) throw new Error(`${label} listesinde bir etkin kayıt olmalı. Varlığı Varlık Yönetimi → Varlık Listesi ekranından kaydedin.`);
+                selectedDefinitions[field] = options[0].id;
+            }
             const response = await apiFetch(FIXED_ASSETS_URL, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     code: action.code, name: action.name, category: action.category,
+                    ...selectedDefinitions,
                     brand: action.brand, model: action.model, serialNumber: action.serialNumber,
                     purchaseDate: action.purchaseDate, purchaseCost: action.purchaseCost,
                     description: action.description, isActive: true,
@@ -1355,9 +1374,18 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
                 const records = await response.json();
                 const matches = records.filter((record) => normalizeTurkish(record.assetCode || '') === normalizeTurkish(action.assetCode));
                 if (matches.length !== 1) throw new Error(matches.length ? 'Bu demirbaş için birden fazla aktif zimmet bulundu.' : `“${action.assetCode}” kodlu demirbaşta aktif zimmet yok.`);
+                const lookupResponse = await apiFetch(`${CUSTODIES_URL}/lookups`);
+                if (!lookupResponse.ok) throw new Error('İade hedefi listesi alınamadı; iade kaydı oluşturulmadı.');
+                const lookups = await lookupResponse.json();
+                const defaultWarehouse = lookups.warehouses.find((warehouse) => warehouse.isDefault) || (lookups.warehouses.length === 1 ? lookups.warehouses[0] : null);
+                if (!defaultWarehouse) throw new Error('Tek bir varsayılan depo seçilemiyor. İade hedefini Zimmet İşlemleri ekranından seçin.');
                 const returnResponse = await apiFetch(`${CUSTODIES_URL}/${matches[0].id}/return`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ returnNote: action.returnNote || 'HYS AI Asistanı üzerinden iade edildi' }),
+                    body: JSON.stringify({
+                        destinationType: 'warehouse',
+                        warehouseId: defaultWarehouse.id,
+                        returnNote: action.returnNote || 'HYS AI Asistanı üzerinden iade edildi',
+                    }),
                 });
                 if (!returnResponse.ok) throw new Error(await readApiError(returnResponse, 'Demirbaş iadesi kaydedilemedi.'));
                 updateMessageAction(messageIndex, (current) => ({ ...current, status: 'created', recipientName: matches[0].recipientName }));
@@ -1369,9 +1397,14 @@ export default function AIAssistantPage({ isOpen, onClose, screenId, screenTitle
             const assets = await assetResponse.json();
             const matches = assets.filter((asset) => normalizeTurkish(asset.code || '') === normalizeTurkish(action.assetCode));
             if (matches.length !== 1) throw new Error(matches.length ? 'Demirbaş kodu birden fazla kayıtla eşleşti.' : `“${action.assetCode}” kodlu demirbaş bulunamadı.`);
+            const lookupResponse = await apiFetch(`${CUSTODIES_URL}/lookups`);
+            if (!lookupResponse.ok) throw new Error('Personel listesi alınamadı; zimmet oluşturulmadı.');
+            const lookups = await lookupResponse.json();
+            const people = lookups.personnel.filter((person) => normalizeTurkish(person.name || '') === normalizeTurkish(action.recipientName));
+            if (people.length !== 1) throw new Error(people.length ? 'Teslim alan adı birden fazla personelle eşleşti.' : `“${action.recipientName}” aktif personel listesinde bulunamadı.`);
             const response = await apiFetch(CUSTODIES_URL, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ assetId: matches[0].id, recipientName: action.recipientName, department: action.department, assignmentNote: action.assignmentNote }),
+                body: JSON.stringify({ assetId: matches[0].id, personnelId: people[0].id, assignmentNote: action.assignmentNote }),
             });
             if (!response.ok) throw new Error(await readApiError(response, 'Zimmet kaydedilemedi.'));
             const result = await response.json();

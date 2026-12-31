@@ -35,6 +35,7 @@ namespace HYS.Data
         public DbSet<FavoriteScreen> FavoriteScreens { get; set; }
         public DbSet<ExternalConnectionProfile> ExternalConnectionProfiles { get; set; }
         public DbSet<FixedAsset> FixedAssets { get; set; }
+        public DbSet<FixedAssetDefinition> FixedAssetDefinitions { get; set; }
         public DbSet<CurrentAccount> CurrentAccounts { get; set; }
         public DbSet<CurrentDefinition> CurrentDefinitions { get; set; }
         public DbSet<AssetCustody> AssetCustodies { get; set; }
@@ -450,6 +451,41 @@ namespace HYS.Data
                 .HasForeignKey(asset => asset.CurrentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<FixedAssetDefinition>()
+                .HasIndex(definition => new { definition.Kind, definition.Code })
+                .IsUnique();
+
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.StatusDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.StatusDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.TypeDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.TypeDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.GroupDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.GroupDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.SectionDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.SectionDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.UsagePlaceDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.UsagePlaceDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.OperationDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.OperationDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<AssetCustody>()
                 .HasIndex(record => record.AssetId)
                 .IsUnique()
@@ -459,6 +495,18 @@ namespace HYS.Data
                 .HasOne(record => record.Asset)
                 .WithMany()
                 .HasForeignKey(record => record.AssetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AssetCustody>()
+                .HasOne(record => record.Personnel)
+                .WithMany()
+                .HasForeignKey(record => record.PersonnelId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<AssetCustody>()
+                .HasOne(record => record.ReturnWarehouse)
+                .WithMany()
+                .HasForeignKey(record => record.ReturnWarehouseId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<SalesContract>()

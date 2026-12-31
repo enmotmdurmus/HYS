@@ -17,9 +17,9 @@ import PageViewTabs from '../components/PageViewTabs';
 
 const API_URL = 'https://localhost:7027/api/current-definitions';
 const kinds = [
-    { key: 'type', label: 'Cari Tipleri' },
-    { key: 'category', label: 'Cari Kategorileri' },
-    { key: 'payment-method', label: 'Ödeme Şekilleri' },
+    { key: 'type', label: 'Cari Tipi' },
+    { key: 'category', label: 'Cari Kategori' },
+    { key: 'payment-method', label: 'Ödeme Şekli' },
     { key: 'payment-term', label: 'Ödeme Vadeleri' },
 ];
 const columns = [
@@ -45,9 +45,9 @@ async function errorMessage(response, fallback) {
     }
 }
 
-function CurrentDefinitionsPage() {
+function CurrentDefinitionsPage({ kind: fixedKind }) {
     const [definitions, setDefinitions] = useState([]);
-    const [activeKind, setActiveKind] = useState('type');
+    const [activeKind, setActiveKind] = useState(fixedKind || 'type');
     const [filter, setFilter] = useState('');
     const [selectedId, setSelectedId] = useState(null);
     const [editingId, setEditingId] = useState(null);
@@ -94,7 +94,8 @@ function CurrentDefinitionsPage() {
     }), [filteredRows, sortConfig]);
     const pagination = paginateRows(sortedRows, page, pageSize);
     const selected = filteredRows.find((definition) => definition.id === selectedId);
-    const activeKindLabel = kinds.find((kind) => kind.key === activeKind)?.label || 'Cari Tanımları';
+    const activeKindLabel = kinds.find((kind) => kind.key === activeKind)?.label || 'Cari Tanımı';
+    const pageTitle = fixedKind ? `${activeKindLabel} Tanımları` : 'Cari Tanımları';
     const orderedColumns = columnLayout.columnOrder
         .map((key) => columns.find((column) => column.key === key))
         .filter(Boolean);
@@ -172,16 +173,18 @@ function CurrentDefinitionsPage() {
     if (isFilterView) {
         return (
             <PageFilterView
-                title="Cari Tanımları"
+                title={pageTitle}
                 onApply={() => setIsFilterView(false)}
                 onClear={() => { setFilter(''); setPage(1); }}
             >
-                <label className="hys-page-filter-field">
-                    Tanım türü
-                    <select value={activeKind} onChange={(event) => chooseKind(event.target.value)}>
-                        {kinds.map((kind) => <option key={kind.key} value={kind.key}>{kind.label}</option>)}
-                    </select>
-                </label>
+                {!fixedKind && (
+                    <label className="hys-page-filter-field">
+                        Tanım türü
+                        <select value={activeKind} onChange={(event) => chooseKind(event.target.value)}>
+                            {kinds.map((kind) => <option key={kind.key} value={kind.key}>{kind.label}</option>)}
+                        </select>
+                    </label>
+                )}
                 <label className="hys-page-filter-field">
                     Kod, tanım veya durum
                     <input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }} />
@@ -194,8 +197,8 @@ function CurrentDefinitionsPage() {
         <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 58px)', background: '#fff', color: '#1e293b', textAlign: 'left' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '16px' }}>
                 <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    Cari Tanımları - {activeKindLabel}
-                    <DefinitionExcelTransfer screenId="current-definitions" />
+                    {pageTitle}
+                    {!fixedKind && <DefinitionExcelTransfer screenId="current-definitions" />}
                 </h2>
                 <PageViewTabs activeView="list" onChange={(view) => setIsFilterView(view === 'filters')} />
                 <ColumnVisibilityMenu
@@ -206,13 +209,15 @@ function CurrentDefinitionsPage() {
                     setDraggedColumn={columnLayout.setDraggedColumn}
                 />
             </div>
-            <div role="tablist" aria-label="Cari tanım türleri" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
-                {kinds.map((kind) => (
-                    <button key={kind.key} type="button" role="tab" aria-selected={activeKind === kind.key} onClick={() => chooseKind(kind.key)} style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: activeKind === kind.key ? '#dbeafe' : '#fff', color: activeKind === kind.key ? '#1e40af' : '#334155', fontWeight: 600, cursor: 'pointer' }}>
-                        {kind.label}
-                    </button>
-                ))}
-            </div>
+            {!fixedKind && (
+                <div role="tablist" aria-label="Cari tanım türleri" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+                    {kinds.map((kind) => (
+                        <button key={kind.key} type="button" role="tab" aria-selected={activeKind === kind.key} onClick={() => chooseKind(kind.key)} style={{ padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: activeKind === kind.key ? '#dbeafe' : '#fff', color: activeKind === kind.key ? '#1e40af' : '#334155', fontWeight: 600, cursor: 'pointer' }}>
+                            {kind.label}
+                        </button>
+                    ))}
+                </div>
+            )}
             {error && <div role="alert" style={{ padding: '12px', marginBottom: '12px', background: '#fee2e2', color: '#991b1b', borderRadius: '6px' }}>{error}</div>}
             <div className="hys-table-actions" role="toolbar" aria-label="Cari tanımları tablosu işlemleri">
                 <ActionButton action="add" onClick={openNew} disabled={!hasPermission('currents.create')}>Yeni Tanım</ActionButton>
@@ -250,7 +255,7 @@ function CurrentDefinitionsPage() {
             {modalOpen && (
                 <div className="hys-full-page-editor" role="presentation">
                     <form onSubmit={save} style={{ width: 'min(480px, 96vw)', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
-                        <h2 style={{ margin: '0 0 16px', fontSize: '18px' }}>{editingId ? 'Cari Tanımını Düzenle' : `Yeni ${activeKindLabel}`}</h2>
+                        <h2 style={{ margin: '0 0 16px', fontSize: '18px' }}>{editingId ? `${activeKindLabel} Tanımını Düzenle` : `Yeni ${activeKindLabel}`}</h2>
                         <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Kod *
                             <input required maxLength={40} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} style={inputStyle} />
                         </label>

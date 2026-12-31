@@ -16,6 +16,65 @@ public sealed class FixedAsset
     [Required, MaxLength(80)]
     public string Category { get; set; } = "Genel";
 
+    public int? StatusDefinitionId { get; set; }
+    public FixedAssetDefinition? StatusDefinition { get; set; }
+
+    public int? TypeDefinitionId { get; set; }
+    public FixedAssetDefinition? TypeDefinition { get; set; }
+
+    public int? GroupDefinitionId { get; set; }
+    public FixedAssetDefinition? GroupDefinition { get; set; }
+
+    public int? SectionDefinitionId { get; set; }
+    public FixedAssetDefinition? SectionDefinition { get; set; }
+
+    public int? UsagePlaceDefinitionId { get; set; }
+    public FixedAssetDefinition? UsagePlaceDefinition { get; set; }
+
+    public int? OperationDefinitionId { get; set; }
+    public FixedAssetDefinition? OperationDefinition { get; set; }
+
+    [MaxLength(40)]
+    public string? ParentAssetCode { get; set; }
+
+    [MaxLength(200)]
+    public string? Address { get; set; }
+
+    [MaxLength(100)]
+    public string? ExpenseCenter { get; set; }
+
+    [MaxLength(100)]
+    public string? BarcodeCode { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? MaintenanceScore { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? MinuteProductionCost { get; set; }
+
+    [MaxLength(5)]
+    public string? MinuteProductionCurrencyCode { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? MaintenanceCost { get; set; }
+
+    [MaxLength(5)]
+    public string? MaintenanceCurrencyCode { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? DowntimeCost { get; set; }
+
+    [MaxLength(5)]
+    public string? DowntimeCurrencyCode { get; set; }
+
+    [MaxLength(5)]
+    public string? PurchaseCurrencyCode { get; set; }
+
+    public bool IsLine { get; set; }
+    public bool IsCirculatingAsset { get; set; }
+    public bool IsRentalAsset { get; set; }
+    public bool IsMainAsset { get; set; }
+
     [MaxLength(100)]
     public string? Brand { get; set; }
 

@@ -70,6 +70,17 @@ public sealed class RolePermissionTests
     }
 
     [TestMethod]
+    public void CurrentPermissionsUseTheVarlikYonetimiGroup()
+    {
+        var currentPermissions = PermissionCatalog.All
+            .Where(permission => permission.Code.StartsWith("currents.", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.IsTrue(currentPermissions.Length > 0);
+        Assert.IsTrue(currentPermissions.All(permission => permission.Group == "Varlık Yönetimi"));
+    }
+
+    [TestMethod]
     public async Task CurrentDefinitionRoutesUseCurrentReadPermission()
     {
         var calledNext = false;
@@ -89,6 +100,62 @@ public sealed class RolePermissionTests
 
         Assert.IsTrue(calledNext);
         Assert.AreEqual(StatusCodes.Status200OK, context.Response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task CustodyReturnAndTransferRoutesUseCustodyUpdatePermission()
+    {
+        foreach (var route in new[] { "/api/asset-custodies/4/return", "/api/asset-custodies/4/transfer" })
+        {
+            var calledNext = false;
+            var middleware = new PermissionMiddleware(_ =>
+            {
+                calledNext = true;
+                return Task.CompletedTask;
+            });
+            var context = new DefaultHttpContext();
+            context.Request.Path = route;
+            context.Request.Method = HttpMethods.Post;
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("permission", "asset-custodies.update")],
+                "test"));
+
+            await middleware.InvokeAsync(context);
+
+            Assert.IsTrue(calledNext, $"POST {route} should use asset-custodies.update.");
+            Assert.AreEqual(StatusCodes.Status200OK, context.Response.StatusCode);
+        }
+    }
+
+    [TestMethod]
+    public async Task FixedAssetDefinitionRoutesUseFixedAssetPermissions()
+    {
+        var routes = new[]
+        {
+            (Method: HttpMethods.Get, Permission: "fixed-assets.read"),
+            (Method: HttpMethods.Post, Permission: "fixed-assets.create"),
+            (Method: HttpMethods.Put, Permission: "fixed-assets.update"),
+        };
+
+        foreach (var (method, permission) in routes)
+        {
+            var calledNext = false;
+            var middleware = new PermissionMiddleware(_ =>
+            {
+                calledNext = true;
+                return Task.CompletedTask;
+            });
+            var context = new DefaultHttpContext();
+            context.Request.Path = "/api/fixed-asset-definitions";
+            context.Request.Method = method;
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("permission", permission)],
+                "test"));
+
+            await middleware.InvokeAsync(context);
+
+            Assert.IsTrue(calledNext, $"{method} should use {permission}.");
+        }
     }
 
     [TestMethod]

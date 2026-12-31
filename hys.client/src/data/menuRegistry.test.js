@@ -5,6 +5,7 @@ import {
     INVENTORY_OPERATION_TYPE_OPTIONS,
     MATERIAL_DEFINITION_SCREENS,
     MATERIAL_REPORT_SCREENS,
+    CURRENT_DEFINITION_SCREENS,
     MENU_TREE,
     getMenuScreens,
     resolveMenuLayout,
@@ -82,12 +83,39 @@ test('Malzeme definitions expose implemented list screens and keep reports plann
 test('Finance and Sistem remain registered with their submenu entries', () => {
     const finance = MENU_TREE.find((group) => group.key === 'finance');
     const sistem = MENU_TREE.find((group) => group.key === 'sistem');
+    const varlik = MENU_TREE.find((group) => group.key === 'varlik');
 
+    assert.ok(varlik);
+    assert.equal(varlik.label, 'Varlık Yönetimi');
+    assert.equal(varlik.children.find((child) => child.id === 'asset-cards')?.label, 'Varlık Listesi');
+    assert.equal(
+        varlik.children.find((child) => child.key === 'varlik-tanimlar')?.screens.find((screen) => screen.id === 'fixed-asset-definitions')?.label,
+        'Varlık Tanımları'
+    );
+    assert.ok(!MENU_TREE.find((group) => group.key === 'demirbas')?.children.some((child) => child.id === 'asset-cards' || child.screens?.some((screen) => screen.id === 'asset-cards')));
     assert.ok(finance);
     assert.equal(finance.children.find((child) => child.id === 'finance-movements')?.label, 'Finans Hareketleri');
+    assert.equal(finance.children.find((child) => child.id === 'currents')?.label, 'Cari Kartları');
+    const financeDefinitions = finance.children.find((child) => child.key === 'finance-definitions');
+    const currentDefinitions = financeDefinitions.children.find((child) => child.key === 'current-definitions');
+    assert.equal(currentDefinitions.label, 'Cari Tanımlar');
+    assert.deepEqual(currentDefinitions.screens.map((screen) => screen.label), [
+        'Cari Tipi',
+        'Cari Kategori',
+        'Ödeme Şekli',
+        'Ödeme Vadeleri',
+    ]);
+    assert.deepEqual(currentDefinitions.screens.map((screen) => screen.kind), ['type', 'category', 'payment-method', 'payment-term']);
+    assert.deepEqual(
+        CURRENT_DEFINITION_SCREENS.map((screen) => getMenuScreens().find((item) => item.id === screen.id)?.label),
+        currentDefinitions.screens.map((screen) => screen.label)
+    );
     assert.ok(sistem);
     assert.ok(sistem.children.some((child) => child.id === 'user-admin'));
     assert.ok(sistem.children.some((child) => child.key === 'sistem-tanimlar'));
+    const appSource = fs.readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+    assert.match(appSource, /topModuleNestedSubOpen === nested\.key/);
+    assert.match(appSource, /const isNestedOpen = !!expandedSubGroups\[nested\.key\]/);
 });
 
 test('Registered ready screens have route or interaction handlers outside Malzeme', () => {
@@ -95,8 +123,10 @@ test('Registered ready screens have route or interaction handlers outside Malzem
     const handledScreenIds = new Set([
         'custody',
         'asset-cards',
+        'fixed-asset-definitions',
         'currents',
         'current-definitions',
+        ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id),
         'finance-movements',
         'finance-status-definitions',
         'material-recipes',
@@ -138,6 +168,9 @@ test('Registered ready screens have route or interaction handlers outside Malzem
     for (const screen of readyOutsideMalzeme) {
         assert.ok(handledScreenIds.has(screen.id), `${screen.id} must be listed in the function map`);
         if (screen.permission === 'work-orders.menu' && appSource.includes('WORK_ORDER_DEFINITION_SCREENS.map')) {
+            continue;
+        }
+        if (screen.id.startsWith('current-') && screen.id.endsWith('-definitions') && appSource.includes('CURRENT_DEFINITION_SCREENS.map')) {
             continue;
         }
         assert.match(

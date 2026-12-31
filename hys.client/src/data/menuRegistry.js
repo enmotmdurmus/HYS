@@ -6,6 +6,13 @@ export const WORK_ORDER_DEFINITION_SCREENS = [
     { id: 'work-order-waiting-reasons', kind: 'waiting-reason', label: 'Bekleme Nedenleri', permission: 'work-orders.menu', ready: true, favorite: true },
 ];
 
+export const CURRENT_DEFINITION_SCREENS = [
+    { id: 'current-type-definitions', kind: 'type', label: 'Cari Tipi', permission: 'currents.menu', ready: true, favorite: true, aliases: ['cari tipleri', 'cari tipi tanımları'] },
+    { id: 'current-category-definitions', kind: 'category', label: 'Cari Kategori', permission: 'currents.menu', ready: true, favorite: true, aliases: ['cari kategorileri', 'cari kategori tanımları'] },
+    { id: 'current-payment-method-definitions', kind: 'payment-method', label: 'Ödeme Şekli', permission: 'currents.menu', ready: true, favorite: true, aliases: ['ödeme şekilleri', 'ödeme yöntemi'] },
+    { id: 'current-payment-term-definitions', kind: 'payment-term', label: 'Ödeme Vadeleri', permission: 'currents.menu', ready: true, favorite: true, aliases: ['ödeme vadesi', 'ödeme vadeleri'] },
+];
+
 export const MATERIAL_DEFINITION_SCREENS = [
     { id: 'warehouses', label: '01 Ambar Listesi', permission: 'warehouses.menu', ready: true, favorite: true, aliases: ['depo listesi', 'depo tanımları', 'ambar listesi', 'ambar tanımları', 'depolar', 'depo yönetimi'] },
     { id: 'material-scopes', label: '03 Kapsam Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['kapsam listesi', 'kapsam tanımları'] },
@@ -65,28 +72,20 @@ export const MENU_TREE = [
         icon: '🏷',
         children: [
             { id: 'custody', label: 'Zimmet İşlemleri', icon: '🔄', ready: true, favorite: true, permission: 'asset-custodies.menu', aliases: ['zimmet listesi', 'zimmetler'] },
-            {
-                key: 'demirbas-tanimlar',
-                label: 'Tanımlar',
-                icon: '📁',
-                screens: [
-                    { id: 'asset-cards', label: 'Varlık Tanımları', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['demirbaş listesi', 'demirbaşlar', 'varlık listesi', 'varlıklar'] },
-                ],
-            },
         ],
     },
     {
-        key: 'cari',
-        label: 'Cari Yönetimi',
-        icon: '👥',
+        key: 'varlik',
+        label: 'Varlık Yönetimi',
+        icon: '🏷',
         children: [
-            { id: 'currents', label: 'Cari Kartları', icon: '📇', ready: true, favorite: true, permission: 'currents.menu', aliases: ['cari listesi', 'cari kartı', 'müşteri ve tedarikçi listesi'] },
+            { id: 'asset-cards', label: 'Varlık Listesi', icon: '📋', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['varlık yönetimi', 'varlık listesi', 'cari varlıkları', 'demirbaş listesi', 'demirbaşlar', 'varlıklar'] },
             {
-                key: 'cari-tanimlar',
+                key: 'varlik-tanimlar',
                 label: 'Tanımlar',
                 icon: '📁',
                 screens: [
-                    { id: 'current-definitions', label: 'Cari Tanımları', ready: true, favorite: true, permission: 'currents.menu', aliases: ['cari tipi', 'cari kategorisi', 'ödeme şekli', 'ödeme vadesi'] },
+                    { id: 'fixed-asset-definitions', label: 'Varlık Tanımları', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['varlık durumu', 'varlık türü', 'varlık grubu', 'kısım tanımları', 'sarf yeri', 'işletme tanımları'] },
                 ],
             },
         ],
@@ -97,6 +96,20 @@ export const MENU_TREE = [
         icon: '💰',
         children: [
             { id: 'finance-movements', label: 'Finans Hareketleri', icon: '💱', ready: true, favorite: true, permission: 'finance.menu', aliases: ['finans hareketleri', 'kasa hareketleri', 'cari finans hareketleri'] },
+            { id: 'currents', label: 'Cari Kartları', icon: '📇', ready: true, favorite: true, permission: 'currents.menu', aliases: ['cari yönetimi', 'cari listesi', 'cari kartı', 'müşteri ve tedarikçi listesi'] },
+            {
+                key: 'finance-definitions',
+                label: 'Tanımlar',
+                icon: '📁',
+                children: [
+                    {
+                        key: 'current-definitions',
+                        label: 'Cari Tanımlar',
+                        icon: '📁',
+                        screens: CURRENT_DEFINITION_SCREENS,
+                    },
+                ],
+            },
         ],
     },
     {

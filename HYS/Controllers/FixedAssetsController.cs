@@ -18,6 +18,12 @@ public sealed class FixedAssetsController : ControllerBase
     {
         var assets = await _db.FixedAssets
             .Include(asset => asset.OwnerCurrent)
+            .Include(asset => asset.StatusDefinition)
+            .Include(asset => asset.TypeDefinition)
+            .Include(asset => asset.GroupDefinition)
+            .Include(asset => asset.SectionDefinition)
+            .Include(asset => asset.UsagePlaceDefinition)
+            .Include(asset => asset.OperationDefinition)
             .OrderBy(asset => asset.Code)
             .ToListAsync(cancellationToken);
         var activeCustodies = await _db.AssetCustodies
@@ -35,6 +41,40 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.Code,
                 asset.Name,
                 asset.Category,
+                asset.StatusDefinitionId,
+                StatusCode = asset.StatusDefinition?.Code,
+                StatusName = asset.StatusDefinition?.Name,
+                asset.TypeDefinitionId,
+                TypeCode = asset.TypeDefinition?.Code,
+                TypeName = asset.TypeDefinition?.Name,
+                asset.GroupDefinitionId,
+                GroupCode = asset.GroupDefinition?.Code,
+                GroupName = asset.GroupDefinition?.Name,
+                asset.SectionDefinitionId,
+                SectionCode = asset.SectionDefinition?.Code,
+                SectionName = asset.SectionDefinition?.Name,
+                asset.UsagePlaceDefinitionId,
+                UsagePlaceCode = asset.UsagePlaceDefinition?.Code,
+                UsagePlaceName = asset.UsagePlaceDefinition?.Name,
+                asset.OperationDefinitionId,
+                OperationCode = asset.OperationDefinition?.Code,
+                OperationName = asset.OperationDefinition?.Name,
+                asset.ParentAssetCode,
+                asset.Address,
+                asset.ExpenseCenter,
+                asset.BarcodeCode,
+                asset.MaintenanceScore,
+                asset.MinuteProductionCost,
+                asset.MinuteProductionCurrencyCode,
+                asset.MaintenanceCost,
+                asset.MaintenanceCurrencyCode,
+                asset.DowntimeCost,
+                asset.DowntimeCurrencyCode,
+                asset.PurchaseCurrencyCode,
+                asset.IsLine,
+                asset.IsCirculatingAsset,
+                asset.IsRentalAsset,
+                asset.IsMainAsset,
                 asset.Brand,
                 asset.Model,
                 asset.SerialNumber,
@@ -68,7 +108,10 @@ public sealed class FixedAssetsController : ControllerBase
 
         asset.Code = asset.Code.Trim();
         asset.Name = asset.Name.Trim();
-        asset.Category = asset.Category.Trim();
+        asset.Category = (await _db.FixedAssetDefinitions
+            .Where(definition => definition.Id == asset.TypeDefinitionId)
+            .Select(definition => definition.Name)
+            .FirstAsync(cancellationToken)).Trim();
         asset.Brand = Clean(asset.Brand);
         asset.Model = Clean(asset.Model);
         asset.SerialNumber = Clean(asset.SerialNumber);
@@ -91,7 +134,32 @@ public sealed class FixedAssetsController : ControllerBase
 
         asset.Code = updated.Code.Trim();
         asset.Name = updated.Name.Trim();
-        asset.Category = updated.Category.Trim();
+        asset.Category = (await _db.FixedAssetDefinitions
+            .Where(definition => definition.Id == updated.TypeDefinitionId)
+            .Select(definition => definition.Name)
+            .FirstAsync(cancellationToken)).Trim();
+        asset.StatusDefinitionId = updated.StatusDefinitionId;
+        asset.TypeDefinitionId = updated.TypeDefinitionId;
+        asset.GroupDefinitionId = updated.GroupDefinitionId;
+        asset.SectionDefinitionId = updated.SectionDefinitionId;
+        asset.UsagePlaceDefinitionId = updated.UsagePlaceDefinitionId;
+        asset.OperationDefinitionId = updated.OperationDefinitionId;
+        asset.ParentAssetCode = Clean(updated.ParentAssetCode);
+        asset.Address = Clean(updated.Address);
+        asset.ExpenseCenter = Clean(updated.ExpenseCenter);
+        asset.BarcodeCode = Clean(updated.BarcodeCode);
+        asset.MaintenanceScore = updated.MaintenanceScore;
+        asset.MinuteProductionCost = updated.MinuteProductionCost;
+        asset.MinuteProductionCurrencyCode = Clean(updated.MinuteProductionCurrencyCode);
+        asset.MaintenanceCost = updated.MaintenanceCost;
+        asset.MaintenanceCurrencyCode = Clean(updated.MaintenanceCurrencyCode);
+        asset.DowntimeCost = updated.DowntimeCost;
+        asset.DowntimeCurrencyCode = Clean(updated.DowntimeCurrencyCode);
+        asset.PurchaseCurrencyCode = Clean(updated.PurchaseCurrencyCode);
+        asset.IsLine = updated.IsLine;
+        asset.IsCirculatingAsset = updated.IsCirculatingAsset;
+        asset.IsRentalAsset = updated.IsRentalAsset;
+        asset.IsMainAsset = updated.IsMainAsset;
         asset.Brand = Clean(updated.Brand);
         asset.Model = Clean(updated.Model);
         asset.SerialNumber = Clean(updated.SerialNumber);
@@ -114,6 +182,14 @@ public sealed class FixedAssetsController : ControllerBase
 
     private static void CleanAssetDetails(FixedAsset asset)
     {
+        asset.ParentAssetCode = Clean(asset.ParentAssetCode);
+        asset.Address = Clean(asset.Address);
+        asset.ExpenseCenter = Clean(asset.ExpenseCenter);
+        asset.BarcodeCode = Clean(asset.BarcodeCode);
+        asset.MinuteProductionCurrencyCode = Clean(asset.MinuteProductionCurrencyCode);
+        asset.MaintenanceCurrencyCode = Clean(asset.MaintenanceCurrencyCode);
+        asset.DowntimeCurrencyCode = Clean(asset.DowntimeCurrencyCode);
+        asset.PurchaseCurrencyCode = Clean(asset.PurchaseCurrencyCode);
         asset.PlateNumber = Clean(asset.PlateNumber);
         asset.OwnerName = Clean(asset.OwnerName);
         asset.ChassisNumber = Clean(asset.ChassisNumber);
@@ -129,9 +205,27 @@ public sealed class FixedAssetsController : ControllerBase
         if (asset.Code.Trim().Length > 40) return "Demirbaş kodu en fazla 40 karakter olabilir.";
         if (string.IsNullOrWhiteSpace(asset.Name)) return "Demirbaş adı zorunludur.";
         if (string.IsNullOrWhiteSpace(asset.Category)) return "Kategori zorunludur.";
-        if (asset.PurchaseCost < 0) return "Alış bedeli negatif olamaz.";
+        if (asset.PurchaseCost < 0 || asset.MinuteProductionCost < 0 || asset.MaintenanceCost < 0 || asset.DowntimeCost < 0 || asset.MaintenanceScore < 0)
+            return "Varlık maliyetleri ve bakım puanı negatif olamaz.";
         if (await _db.FixedAssets.AnyAsync(item => item.Code == asset.Code.Trim() && item.Id != excludedId, cancellationToken))
             return "Bu demirbaş kodu zaten kullanılıyor.";
+        var definitions = new[]
+        {
+            (Id: asset.StatusDefinitionId, Kind: FixedAssetDefinitionKinds.Status, Label: "Varlık durumu"),
+            (Id: asset.TypeDefinitionId, Kind: FixedAssetDefinitionKinds.Type, Label: "Varlık türü"),
+            (Id: asset.GroupDefinitionId, Kind: FixedAssetDefinitionKinds.Group, Label: "Grup"),
+            (Id: asset.SectionDefinitionId, Kind: FixedAssetDefinitionKinds.Section, Label: "Kısım"),
+            (Id: asset.UsagePlaceDefinitionId, Kind: FixedAssetDefinitionKinds.UsagePlace, Label: "Sarf yeri"),
+            (Id: asset.OperationDefinitionId, Kind: FixedAssetDefinitionKinds.Operation, Label: "İşletme"),
+        };
+        foreach (var definition in definitions)
+        {
+            if (definition.Id is null) return $"{definition.Label} seçin.";
+            if (!await _db.FixedAssetDefinitions.AnyAsync(
+                    item => item.Id == definition.Id && item.Kind == definition.Kind && item.IsActive,
+                    cancellationToken))
+                return $"Seçilen {definition.Label.ToLowerInvariant()} aktif değil veya bulunamadı.";
+        }
         if (asset.CurrentId is not null &&
             !await _db.CurrentAccounts.AnyAsync(
                 current => current.Id == asset.CurrentId && current.IsActive,

@@ -135,13 +135,16 @@ public sealed class PermissionMiddleware(RequestDelegate next)
             if (parts.Length > 3 && parts[3].Equals("test", StringComparison.OrdinalIgnoreCase)) return isCreate ? "integrations.test" : null;
             return Standard("integrations");
         }
-        if (controller == "fixedassets") return Standard("fixed-assets");
+        if (controller is "fixedassets" or "fixedassetdefinitions" or "fixed-asset-definitions") return Standard("fixed-assets");
         if (controller == "currents" || controller == "currentdefinitions" || controller == "current-definitions") return Standard("currents");
         if (controller is "finance-movements" or "financemovements" or "finance-definitions" or "financedefinitions" or "finance-rates" or "financerates")
             return Standard("finance");
         if (controller == "asset-custodies")
         {
-            if (parts.Length > 3 && parts[3].Equals("return", StringComparison.OrdinalIgnoreCase)) return isCreate ? "asset-custodies.update" : null;
+            if (parts.Length > 3 &&
+                (parts[3].Equals("return", StringComparison.OrdinalIgnoreCase) ||
+                 parts[3].Equals("transfer", StringComparison.OrdinalIgnoreCase)))
+                return isCreate ? "asset-custodies.update" : null;
             return Standard("asset-custodies");
         }
         if (controller == "sales-contracts") return Standard("contracts");
