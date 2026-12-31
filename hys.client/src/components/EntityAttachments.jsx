@@ -227,19 +227,43 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
             const extension = attachment.fileName.split('.').pop()?.toLowerCase() || '';
             let content;
 
-            if (extension === 'doc') {
-                const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
-                if (!response.ok) throw new Error(await readApiError(response, 'Word dosyası görüntülenemedi.'));
-                const blob = await response.blob();
-                const { parseMsDocToHtml } = await import('@file-viewer/doc');
-                const rendered = await parseMsDocToHtml(await blob.arrayBuffer());
-                const document = new DOMParser().parseFromString(rendered.html, 'text/html');
+            const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
+            if (!response.ok) throw new Error(await readApiError(response, 'Dosya görüntülenemedi.'));
+            const blob = await response.blob();
+            const signature = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+            const isCompoundDocument = signature.length >= 8
+                && signature[0] === 0xd0
+                && signature[1] === 0xcf
+                && signature[2] === 0x11
+                && signature[3] === 0xe0
+                && signature[4] === 0xa1
+                && signature[5] === 0xb1
+                && signature[6] === 0x1a
+                && signature[7] === 0xe1;
+            const isZipDocument = signature.length >= 4
+                && signature[0] === 0x50
+                && signature[1] === 0x4b
+                && signature[2] === 0x03
+                && signature[3] === 0x04;
+
+            if (extension === 'doc' && isCompoundDocument) {
+                try {
+                    const { parseMsDocToHtml } = await import('@file-viewer/doc');
+                    const rendered = await parseMsDocToHtml(await blob.arrayBuffer());
+                    const document = new DOMParser().parseFromString(rendered.html, 'text/html');
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'word', url: objectUrl, text: document.body.textContent || '' };
+                } catch {
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'download', url: objectUrl };
+                }
+            } else if ((extension === 'docx' || isZipDocument) && blob.size > 0) {
+                const mammoth = await import('mammoth/mammoth.browser');
+                const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+                const document = new DOMParser().parseFromString(result.value, 'text/html');
                 objectUrl = URL.createObjectURL(blob);
                 content = { kind: 'word', url: objectUrl, text: document.body.textContent || '' };
             } else {
-                const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
-                if (!response.ok) throw new Error(await readApiError(response, 'Dosya görüntülenemedi.'));
-                const blob = await response.blob();
                 if (blob.type.startsWith('image/')) {
                     objectUrl = URL.createObjectURL(blob);
                     content = { kind: 'image', url: objectUrl };
@@ -258,12 +282,6 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                     }));
                     objectUrl = URL.createObjectURL(blob);
                     content = { kind: 'spreadsheet', url: objectUrl, sheets, selectedSheet: sheets[0]?.name || '' };
-                } else if (extension === 'docx') {
-                    const mammoth = await import('mammoth/mammoth.browser');
-                    const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
-                    const document = new DOMParser().parseFromString(result.value, 'text/html');
-                    objectUrl = URL.createObjectURL(blob);
-                    content = { kind: 'word', url: objectUrl, text: document.body.textContent || '' };
                 } else if (extension === 'txt') {
                     objectUrl = URL.createObjectURL(blob);
                     content = { kind: 'text', url: objectUrl, text: await blob.text() };

@@ -44,7 +44,10 @@ test('record attachments are managed inside each edit form and viewed from the l
     for (const kind of ['image', 'pdf', 'spreadsheet', 'word', 'text']) {
         assert.match(component, new RegExp(`kind: '${kind}'`));
     }
-    assert.match(component, /if \(extension === 'doc'\)[\s\S]*import\('@file-viewer\/doc'\)[\s\S]*await parseMsDocToHtml/);
+    assert.match(component, /isCompoundDocument/);
+    assert.match(component, /isZipDocument/);
+    assert.match(component, /extension === 'doc' && isCompoundDocument/);
+    assert.match(component, /\(extension === 'docx' \|\| isZipDocument\)/);
     assert.doesNotMatch(component, /Bu Word dosyası tarayıcı içi önizlemeyi desteklemiyor/);
     assert.match(component, /role="dialog" aria-modal="true"/);
 
