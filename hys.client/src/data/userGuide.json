@@ -264,16 +264,81 @@
     ]
   },
   {
-    "id": "fixed-asset-definitions",
+    "id": "fixed-asset-status-definitions",
     "category": "Varlık yönetimi",
-    "title": "Varlık Tanımları",
-    "screenId": "fixed-asset-definitions",
-    "keywords": ["varlık durumu", "varlık türü", "varlık grubu", "kısım", "sarf yeri", "işletme"],
-    "summary": "Varlık kartlarında seçilecek durum, tür, grup, kısım, sarf yeri ve işletme kodlarını yönetin.",
+    "title": "Varlık Durumu Tanımları",
+    "screenId": "fixed-asset-status-definitions",
+    "keywords": ["varlık durumu", "varlık durumları", "durum tanımı"],
+    "summary": "Varlık kartlarında kullanılacak durum seçeneklerini yönetin.",
     "steps": [
-      "Varlık Yönetimi → Tanımlar → Varlık Tanımları ekranını açın.",
-      "İlgili listeyi seçip kod, tanım ve aktiflik bilgisini girin.",
-      "Varlık Listesi kartında kullanılacak her listede en az bir aktif kayıt bulundurun."
+      "Varlık Yönetimi → Tanımlar → Varlık Durumu ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak durum tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-type-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Varlık Türü Tanımları",
+    "screenId": "fixed-asset-type-definitions",
+    "keywords": ["varlık türü", "varlık türleri", "varlık türü tanımı"],
+    "summary": "Varlık kartlarında kullanılacak varlık türlerini yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Varlık Türü ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak tür tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-group-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Varlık Grubu Tanımları",
+    "screenId": "fixed-asset-group-definitions",
+    "keywords": ["varlık grubu", "varlık grupları", "varlık grup tanımı"],
+    "summary": "Varlık kartlarında kullanılacak varlık gruplarını yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Varlık Grubu ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak grup tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-section-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Varlık Kısmı Tanımları",
+    "screenId": "fixed-asset-section-definitions",
+    "keywords": ["varlık kısmı", "varlık kısımları", "kısım tanımları"],
+    "summary": "Varlık kartlarında kullanılacak kısımları yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Varlık Kısmı ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak kısım tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-usage-place-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Varlık Sarf Yeri Tanımları",
+    "screenId": "fixed-asset-usage-place-definitions",
+    "keywords": ["varlık sarf yeri", "sarf yeri", "sarf yeri tanımları"],
+    "summary": "Varlık kartlarında kullanılacak sarf yerlerini yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Varlık Sarf Yeri ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak sarf yeri tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-operation-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Varlık İşletmesi Tanımları",
+    "screenId": "fixed-asset-operation-definitions",
+    "keywords": ["varlık işletmesi", "işletme", "işletme tanımları"],
+    "summary": "Varlık kartlarında kullanılacak işletmeleri yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Varlık İşletmesi ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında seçilebilmesi için kullanılacak işletme tanımını aktif tutun."
     ]
   },
   {

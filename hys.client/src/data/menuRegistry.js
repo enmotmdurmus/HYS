@@ -13,6 +13,15 @@ export const CURRENT_DEFINITION_SCREENS = [
     { id: 'current-payment-term-definitions', kind: 'payment-term', label: 'Ödeme Vadeleri', permission: 'currents.menu', ready: true, favorite: true, aliases: ['ödeme vadesi', 'ödeme vadeleri'] },
 ];
 
+export const FIXED_ASSET_DEFINITION_SCREENS = [
+    { id: 'fixed-asset-status-definitions', kind: 'status', label: 'Varlık Durumu', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık durumları', 'varlık durumu tanımları'] },
+    { id: 'fixed-asset-type-definitions', kind: 'type', label: 'Varlık Türü', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık türleri', 'varlık türü tanımları'] },
+    { id: 'fixed-asset-group-definitions', kind: 'group', label: 'Varlık Grubu', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık grupları', 'varlık grup tanımları'] },
+    { id: 'fixed-asset-section-definitions', kind: 'section', label: 'Varlık Kısmı', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık kısımları', 'kısım tanımları'] },
+    { id: 'fixed-asset-usage-place-definitions', kind: 'usage-place', label: 'Varlık Sarf Yeri', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık sarf yerleri', 'sarf yeri tanımları'] },
+    { id: 'fixed-asset-operation-definitions', kind: 'operation', label: 'Varlık İşletmesi', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık işletmeleri', 'işletme tanımları'] },
+];
+
 export const MATERIAL_DEFINITION_SCREENS = [
     { id: 'warehouses', label: '01 Ambar Listesi', permission: 'warehouses.menu', ready: true, favorite: true, aliases: ['depo listesi', 'depo tanımları', 'ambar listesi', 'ambar tanımları', 'depolar', 'depo yönetimi'] },
     { id: 'material-scopes', label: '03 Kapsam Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['kapsam listesi', 'kapsam tanımları'] },
@@ -84,9 +93,7 @@ export const MENU_TREE = [
                 key: 'varlik-tanimlar',
                 label: 'Tanımlar',
                 icon: '📁',
-                screens: [
-                    { id: 'fixed-asset-definitions', label: 'Varlık Tanımları', ready: true, favorite: true, permission: 'fixed-assets.menu', aliases: ['varlık durumu', 'varlık türü', 'varlık grubu', 'kısım tanımları', 'sarf yeri', 'işletme tanımları'] },
-                ],
+                screens: FIXED_ASSET_DEFINITION_SCREENS,
             },
         ],
     },

@@ -25,6 +25,18 @@ test('Asset cards expose the screenshot fields and use definition catalogs', () 
     assert.match(source, /definitions\.filter\(\(definition\) => definition\.kind === kind\)/);
 });
 
+test('Each asset definition screen uses the standard fields without internal tabs', () => {
+    const source = readSource('./FixedAssetDefinitionsPage.jsx');
+
+    assert.match(source, /function FixedAssetDefinitionsPage\(\{ kind =/);
+    assert.match(source, /<h2[^>]*>\{activeLabel\} Tanımları<\/h2>/);
+    assert.match(source, /<th[^>]*>Kod<\/th>/);
+    assert.match(source, /<th[^>]*>Tanım<\/th>/);
+    assert.match(source, /<th[^>]*>Durum<\/th>/);
+    assert.doesNotMatch(source, /role="tablist"/);
+    assert.match(source, /JSON\.stringify\(\{ \.\.\.form, kind \}\)/);
+});
+
 test('Custody workflows select personnel, transfer between people, and return to a location', () => {
     const source = readSource('./AssetCustodiesPage.jsx');
 

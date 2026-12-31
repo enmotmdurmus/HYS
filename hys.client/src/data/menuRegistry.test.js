@@ -6,6 +6,7 @@ import {
     MATERIAL_DEFINITION_SCREENS,
     MATERIAL_REPORT_SCREENS,
     CURRENT_DEFINITION_SCREENS,
+    FIXED_ASSET_DEFINITION_SCREENS,
     MENU_TREE,
     getMenuScreens,
     resolveMenuLayout,
@@ -88,9 +89,18 @@ test('Finance and Sistem remain registered with their submenu entries', () => {
     assert.ok(varlik);
     assert.equal(varlik.label, 'Varlık Yönetimi');
     assert.equal(varlik.children.find((child) => child.id === 'asset-cards')?.label, 'Varlık Listesi');
-    assert.equal(
-        varlik.children.find((child) => child.key === 'varlik-tanimlar')?.screens.find((screen) => screen.id === 'fixed-asset-definitions')?.label,
-        'Varlık Tanımları'
+    const assetDefinitions = varlik.children.find((child) => child.key === 'varlik-tanimlar');
+    assert.deepEqual(assetDefinitions.screens.map((screen) => screen.kind), [
+        'status',
+        'type',
+        'group',
+        'section',
+        'usage-place',
+        'operation',
+    ]);
+    assert.deepEqual(
+        FIXED_ASSET_DEFINITION_SCREENS.map((screen) => getMenuScreens().find((item) => item.id === screen.id)?.label),
+        assetDefinitions.screens.map((screen) => screen.label)
     );
     assert.ok(!MENU_TREE.find((group) => group.key === 'demirbas')?.children.some((child) => child.id === 'asset-cards' || child.screens?.some((screen) => screen.id === 'asset-cards')));
     assert.ok(finance);
@@ -123,7 +133,7 @@ test('Registered ready screens have route or interaction handlers outside Malzem
     const handledScreenIds = new Set([
         'custody',
         'asset-cards',
-        'fixed-asset-definitions',
+        ...FIXED_ASSET_DEFINITION_SCREENS.map((screen) => screen.id),
         'currents',
         'current-definitions',
         ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id),
@@ -171,6 +181,9 @@ test('Registered ready screens have route or interaction handlers outside Malzem
             continue;
         }
         if (screen.id.startsWith('current-') && screen.id.endsWith('-definitions') && appSource.includes('CURRENT_DEFINITION_SCREENS.map')) {
+            continue;
+        }
+        if (screen.id.startsWith('fixed-asset-') && screen.id.endsWith('-definitions') && appSource.includes('FIXED_ASSET_DEFINITION_SCREENS.map')) {
             continue;
         }
         assert.match(
