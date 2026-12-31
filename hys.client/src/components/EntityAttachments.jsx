@@ -7,8 +7,17 @@ import * as XLSX from 'xlsx';
 const API_URL = 'https://localhost:7027/api/entity-attachments';
 const FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt';
 
-function EntityAttachments({ entityType, entityId, permissionModule, embedded = false }) {
+const formatFileSize = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes < 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+};
+
+function EntityAttachments({ entityType, entityId, permissionModule, embedded = false, onSaveRef }) {
     const [attachments, setAttachments] = useState([]);
+    const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
+    const [pendingUploads, setPendingUploads] = useState([]);
     const [file, setFile] = useState(null);
     const [makeDefault, setMakeDefault] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -17,12 +26,21 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
     const [attachmentsOwnerUrl, setAttachmentsOwnerUrl] = useState('');
     const [preview, setPreview] = useState(null);
     const fileInputRef = useRef(null);
+    const pendingDeleteIdsRef = useRef([]);
+    const pendingUploadsRef = useRef([]);
+    const nextUploadIdRef = useRef(1);
     const canRead = hasPermission(`${permissionModule}.read`);
     const canUpdate = hasPermission(`${permissionModule}.update`);
     const canDelete = hasPermission(`${permissionModule}.delete`);
     const entityUrl = entityId ? `${API_URL}/${entityType}/${entityId}` : '';
     const currentAttachments = attachmentsOwnerUrl === entityUrl ? attachments : [];
     const defaultAttachment = currentAttachments.find((attachment) => attachment.isDefault);
+
+    const hasDuplicateName = (fileName) => {
+        const normalizedName = fileName.trim().toLowerCase();
+        return currentAttachments.some((attachment) => attachment.fileName.trim().toLowerCase() === normalizedName)
+            || pendingUploadsRef.current.some((upload) => upload.file.name.trim().toLowerCase() === normalizedName);
+    };
 
     const showError = useCallback((message) => {
         setError(message);
@@ -74,6 +92,26 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
     const upload = async () => {
         if (!file || !canUpdate || !entityUrl) return;
 
+        if (hasDuplicateName(file.name)) {
+            showError('Bu dosya zaten eklenmiş.');
+            return;
+        }
+
+        if (onSaveRef) {
+            const nextUploads = [...pendingUploadsRef.current, {
+                id: nextUploadIdRef.current++,
+                file,
+                isDefault: makeDefault,
+            }];
+            pendingUploadsRef.current = nextUploads;
+            setPendingUploads(nextUploads);
+            setFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            setMakeDefault(false);
+            showError('');
+            return;
+        }
+
         setBusy(true);
         showError('');
         try {
@@ -107,7 +145,20 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
         }
     };
 
+    const togglePendingDelete = (attachmentId) => {
+        const nextIds = pendingDeleteIdsRef.current.includes(attachmentId)
+            ? pendingDeleteIdsRef.current.filter((id) => id !== attachmentId)
+            : [...pendingDeleteIdsRef.current, attachmentId];
+        pendingDeleteIdsRef.current = nextIds;
+        setPendingDeleteIds(nextIds);
+    };
+
     const deleteAttachment = async (attachmentId) => {
+        if (onSaveRef) {
+            togglePendingDelete(attachmentId);
+            return;
+        }
+
         setBusy(true);
         showError('');
         try {
@@ -121,47 +172,105 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
         }
     };
 
+    const removePendingUpload = (uploadId) => {
+        const nextUploads = pendingUploadsRef.current.filter((upload) => upload.id !== uploadId);
+        pendingUploadsRef.current = nextUploads;
+        setPendingUploads(nextUploads);
+    };
+
+    const commitPendingChanges = useCallback(async () => {
+        const uploads = [...pendingUploadsRef.current];
+        const deleteIds = [...pendingDeleteIdsRef.current];
+        if (uploads.length === 0 && deleteIds.length === 0) return;
+
+        setBusy(true);
+        showError('');
+        try {
+            for (const upload of uploads) {
+                const body = new FormData();
+                body.append('file', upload.file);
+                body.append('isDefault', String(upload.isDefault));
+                const response = await apiFetch(entityUrl, { method: 'POST', body });
+                if (!response.ok) throw new Error(await readApiError(response, 'Dosya yüklenemedi.'));
+                const nextUploads = pendingUploadsRef.current.filter((item) => item.id !== upload.id);
+                pendingUploadsRef.current = nextUploads;
+                setPendingUploads(nextUploads);
+            }
+            for (const attachmentId of deleteIds) {
+                const response = await apiFetch(`${entityUrl}/${attachmentId}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error(await readApiError(response, 'Dosya silinemedi.'));
+                pendingDeleteIdsRef.current = pendingDeleteIdsRef.current.filter((id) => id !== attachmentId);
+                setPendingDeleteIds(pendingDeleteIdsRef.current);
+                setAttachments((current) => current.filter((attachment) => attachment.id !== attachmentId));
+            }
+        } catch (deleteError) {
+            showError(deleteError.message);
+            throw deleteError;
+        } finally {
+            setBusy(false);
+        }
+    }, [entityUrl, showError]);
+
+    useEffect(() => {
+        if (!onSaveRef) return undefined;
+        onSaveRef.current = commitPendingChanges;
+        return () => {
+            if (onSaveRef.current === commitPendingChanges) onSaveRef.current = null;
+        };
+    }, [commitPendingChanges, onSaveRef]);
+
     const viewAttachment = async (attachment) => {
         if (!attachment) return;
         showError('');
         let objectUrl;
         try {
-            const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
-            if (!response.ok) throw new Error(await readApiError(response, 'Dosya görüntülenemedi.'));
-            const blob = await response.blob();
             const extension = attachment.fileName.split('.').pop()?.toLowerCase() || '';
             let content;
 
-            if (blob.type.startsWith('image/')) {
-                objectUrl = URL.createObjectURL(blob);
-                content = { kind: 'image', url: objectUrl };
-            } else if (blob.type === 'application/pdf') {
-                objectUrl = URL.createObjectURL(blob);
-                content = { kind: 'pdf', url: objectUrl };
-            } else if (['xlsx', 'xls', 'csv'].includes(extension)) {
-                const workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array', cellDates: true });
-                const sheets = workbook.SheetNames.map((name) => ({
-                    name,
-                    rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], {
-                        header: 1,
-                        defval: '',
-                        range: { s: { r: 0, c: 0 }, e: { r: 499, c: 29 } },
-                    }),
-                }));
-                objectUrl = URL.createObjectURL(blob);
-                content = { kind: 'spreadsheet', url: objectUrl, sheets, selectedSheet: sheets[0]?.name || '' };
-            } else if (['docx'].includes(extension)) {
-                const mammoth = await import('mammoth/mammoth.browser');
-                const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
-                const document = new DOMParser().parseFromString(result.value, 'text/html');
+            if (extension === 'doc') {
+                const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
+                if (!response.ok) throw new Error(await readApiError(response, 'Word dosyası görüntülenemedi.'));
+                const blob = await response.blob();
+                const { parseMsDocToHtml } = await import('@file-viewer/doc');
+                const rendered = await parseMsDocToHtml(await blob.arrayBuffer());
+                const document = new DOMParser().parseFromString(rendered.html, 'text/html');
                 objectUrl = URL.createObjectURL(blob);
                 content = { kind: 'word', url: objectUrl, text: document.body.textContent || '' };
-            } else if (extension === 'txt') {
-                objectUrl = URL.createObjectURL(blob);
-                content = { kind: 'text', url: objectUrl, text: await blob.text() };
             } else {
-                objectUrl = URL.createObjectURL(blob);
-                content = { kind: 'download', url: objectUrl };
+                const response = await apiFetch(`${entityUrl}/${attachment.id}/content`);
+                if (!response.ok) throw new Error(await readApiError(response, 'Dosya görüntülenemedi.'));
+                const blob = await response.blob();
+                if (blob.type.startsWith('image/')) {
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'image', url: objectUrl };
+                } else if (blob.type === 'application/pdf') {
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'pdf', url: objectUrl };
+                } else if (['xlsx', 'xls', 'csv'].includes(extension)) {
+                    const workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array', cellDates: true });
+                    const sheets = workbook.SheetNames.map((name) => ({
+                        name,
+                        rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], {
+                            header: 1,
+                            defval: '',
+                            range: { s: { r: 0, c: 0 }, e: { r: 499, c: 29 } },
+                        }),
+                    }));
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'spreadsheet', url: objectUrl, sheets, selectedSheet: sheets[0]?.name || '' };
+                } else if (extension === 'docx') {
+                    const mammoth = await import('mammoth/mammoth.browser');
+                    const result = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+                    const document = new DOMParser().parseFromString(result.value, 'text/html');
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'word', url: objectUrl, text: document.body.textContent || '' };
+                } else if (extension === 'txt') {
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'text', url: objectUrl, text: await blob.text() };
+                } else {
+                    objectUrl = URL.createObjectURL(blob);
+                    content = { kind: 'download', url: objectUrl };
+                }
             }
 
             setPreview({
@@ -216,10 +325,12 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                 ) : (
                     <ul style={{ display: 'grid', gap: '8px', margin: 0, padding: 0, listStyle: 'none' }}>
                         {currentAttachments.map((attachment) => (
-                            <li key={attachment.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '9px', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#fff' }}>
+                            <li key={attachment.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '9px', border: '1px solid #e2e8f0', borderRadius: '6px', background: onSaveRef && pendingDeleteIds.includes(attachment.id) ? '#fff7ed' : '#fff', opacity: onSaveRef && pendingDeleteIds.includes(attachment.id) ? 0.75 : 1 }}>
                                 <span style={{ flex: '1 1 200px', overflowWrap: 'anywhere', fontSize: '13px' }}>
                                     {attachment.fileName}
+                                    {Number.isFinite(attachment.fileSize) && <small style={{ marginLeft: '8px', color: '#64748b', fontSize: '12px' }}>{formatFileSize(attachment.fileSize)}</small>}
                                     {attachment.isDefault && <strong style={{ marginLeft: '8px', color: '#166534', fontSize: '12px' }}>Varsayılan</strong>}
+                                    {onSaveRef && pendingDeleteIds.includes(attachment.id) && <strong style={{ display: 'block', color: '#c2410c', fontSize: '12px' }}>Kaydedince silinecek</strong>}
                                 </span>
                                 <ActionButton
                                     action="detail"
@@ -232,7 +343,21 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                                     Dosyayı görüntüle
                                 </ActionButton>
                                 {canUpdate && <ActionButton action="edit" variant="secondary" disabled={busy || attachment.isDefault} onClick={() => chooseDefault(attachment.id)}>Varsayılan seç</ActionButton>}
-                                {canDelete && <ActionButton action="delete" variant="secondary" disabled={busy} onClick={() => deleteAttachment(attachment.id)}>Sil</ActionButton>}
+                                {canDelete && <ActionButton action={onSaveRef && pendingDeleteIds.includes(attachment.id) ? 'cancel' : 'delete'} variant="secondary" disabled={busy} onClick={() => deleteAttachment(attachment.id)}>{onSaveRef && pendingDeleteIds.includes(attachment.id) ? 'Silme işlemini geri al' : 'Sil'}</ActionButton>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                {pendingUploads.length > 0 && (
+                    <ul aria-label="Kaydedilmeyi bekleyen dosyalar" style={{ display: 'grid', gap: '8px', margin: 0, padding: 0, listStyle: 'none' }}>
+                        {pendingUploads.map((upload) => (
+                            <li key={upload.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '9px', border: '1px solid #bfdbfe', borderRadius: '6px', background: '#eff6ff' }}>
+                                <span style={{ flex: '1 1 200px', overflowWrap: 'anywhere', fontSize: '13px' }}>
+                                    {upload.file.name}
+                                    <small style={{ display: 'block', color: '#64748b', fontSize: '12px' }}>{formatFileSize(upload.file.size)}</small>
+                                    <strong style={{ display: 'block', color: '#1d4ed8', fontSize: '12px' }}>Kaydedince eklenecek{upload.isDefault ? ' · Varsayılan' : ''}</strong>
+                                </span>
+                                <ActionButton action="cancel" variant="secondary" disabled={busy} onClick={() => removePendingUpload(upload.id)}>Ekleme işlemini geri al</ActionButton>
                             </li>
                         ))}
                     </ul>
@@ -248,7 +373,7 @@ function EntityAttachments({ entityType, entityId, permissionModule, embedded = 
                             Varsayılan dosya olarak ayarla
                         </label>
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                            <ActionButton action="add" variant="secondary" disabled={!file || busy} onClick={upload}>{busy ? 'İşleniyor…' : 'Dosya Yükle'}</ActionButton>
+                            <ActionButton action="add" variant="secondary" disabled={!file || busy} onClick={upload}>{busy ? 'İşleniyor…' : onSaveRef ? 'Dosya Ekle' : 'Dosya Yükle'}</ActionButton>
                         </div>
                     </div>
                 )}
@@ -305,7 +430,7 @@ function AttachmentPreview({ preview, onClose, onSelectSheet }) {
                     {preview.kind === 'text' && <pre style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', font: 'inherit' }}>{preview.text}</pre>}
                     {preview.kind === 'download' && (
                         <p style={{ padding: '18px', color: '#475569' }}>
-                            Bu Word dosyası tarayıcı içi önizlemeyi desteklemiyor. Dosyayı indirip görüntüleyebilirsiniz.
+                            Bu dosyanın içeriği tarayıcıda önizlenemiyor. Dosyayı indirip görüntüleyebilirsiniz.
                         </p>
                     )}
                 </div>

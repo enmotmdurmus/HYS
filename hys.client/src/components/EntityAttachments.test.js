@@ -15,7 +15,7 @@ test('record attachments are managed inside each edit form and viewed from the l
         const page = await readFile(new URL(`../pages/${fileName}`, import.meta.url), 'utf8');
         assert.match(
             page,
-            new RegExp(`<EntityAttachments entityType="${entityType}" entityId=\\{editingId\\} permissionModule="[^"]+" embedded \\/>`),
+            new RegExp(`<EntityAttachments entityType="${entityType}" entityId=\\{editingId\\} permissionModule="[^"]+" embedded onSaveRef=\\{attachmentSaveRef\\} \\/>`),
             `${fileName} should put file management in its edit form`
         );
         assert.match(
@@ -28,10 +28,38 @@ test('record attachments are managed inside each edit form and viewed from the l
     const component = await readFile(new URL('./EntityAttachments.jsx', import.meta.url), 'utf8');
     assert.match(component, /iconOnly\s+title="Varsayılan dosyayı görüntüle"/);
     assert.match(component, /title="Dosyayı görüntüle"\s+aria-label=\{`Dosyayı görüntüle: \$\{attachment\.fileName\}`\}\s+onClick=\{\(\) => viewAttachment\(attachment\)\}/);
+    assert.match(component, /const togglePendingDelete = \(attachmentId\) =>/);
+    assert.match(component, /Kaydedince silinecek/);
+    assert.match(component, /Kaydedince eklenecek/);
+    assert.match(component, /onSaveRef\.current = commitPendingChanges/);
+    assert.match(component, /hasDuplicateName\(file\.name\)/);
+    assert.match(component, /const normalizedName = fileName\.trim\(\)\.toLowerCase\(\)/);
+    assert.match(component, /Bu dosya zaten eklenmiş/);
+    assert.match(component, /const formatFileSize = \(bytes\) =>/);
+    assert.match(component, /formatFileSize\(attachment\.fileSize\)/);
+    assert.match(component, /formatFileSize\(upload\.file\.size\)/);
+    assert.match(component, /apiFetch\(`\$\{entityUrl\}\/\$\{attachmentId\}`,\s*\{\s*method:\s*'DELETE'\s*\}\)/);
     assert.match(component, /<section style=\{\{ display: 'grid', gap: '10px'/);
     assert.doesNotMatch(component, /window\.open/);
     for (const kind of ['image', 'pdf', 'spreadsheet', 'word', 'text']) {
         assert.match(component, new RegExp(`kind: '${kind}'`));
     }
+    assert.match(component, /if \(extension === 'doc'\)[\s\S]*import\('@file-viewer\/doc'\)[\s\S]*await parseMsDocToHtml/);
+    assert.doesNotMatch(component, /Bu Word dosyası tarayıcı içi önizlemeyi desteklemiyor/);
     assert.match(component, /role="dialog" aria-modal="true"/);
+
+    const saveChecks = [
+        ['ItemsPage.jsx', 'if (isEdit) await attachmentSaveRef.current?.();', 'setIsModalOpen(false);'],
+        ['WarehousesPage.jsx', 'if (isEdit) await attachmentSaveRef.current?.();', 'setIsModalOpen(false);'],
+        ['CurrentsPage.jsx', 'if (editingId !== null) await attachmentSaveRef.current?.();', 'setModalOpen(false);'],
+        ['FixedAssetsPage.jsx', 'if (editingId !== null) await attachmentSaveRef.current?.();', 'setModalOpen(false);'],
+        ['PersonnelPage.jsx', 'if (isEdit) await attachmentSaveRef.current?.();', 'setIsEditorOpen(false);'],
+    ];
+    for (const [fileName, commitCall, closeCall] of saveChecks) {
+        const page = await readFile(new URL(`../pages/${fileName}`, import.meta.url), 'utf8');
+        const commitIndex = page.indexOf(commitCall);
+        const closeIndex = page.indexOf(closeCall, commitIndex);
+        assert.ok(commitIndex >= 0 && closeIndex > commitIndex, `${fileName} must commit attachment changes only after the record save succeeds`);
+        assert.match(page, /onSaveRef=\{attachmentSaveRef\}/);
+    }
 });

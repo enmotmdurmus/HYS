@@ -25,6 +25,8 @@ public sealed class EntityAttachmentsControllerTests
 
         Assert.IsTrue(first.IsDefault);
         Assert.IsFalse(second.IsDefault);
+        Assert.AreEqual(3, first.FileSize);
+        Assert.AreEqual(2, second.FileSize);
 
         var selected = await controller.SetDefault("items", 1, second.Id, CancellationToken.None);
         Assert.IsInstanceOfType(selected.Result, typeof(OkObjectResult));
@@ -52,6 +54,21 @@ public sealed class EntityAttachmentsControllerTests
 
         Assert.IsInstanceOfType(result.Result, typeof(BadRequestObjectResult));
         Assert.AreEqual(0, await db.EntityAttachments.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task UploadRejectsDuplicateFileNamesIgnoringCase()
+    {
+        await using var connection = await CreateDatabaseAsync();
+        await using var db = CreateContext(connection);
+        var controller = CreateController(db);
+        var firstUpload = await controller.Upload("items", 1, CreateFile("spec.pdf", [1, 2, 3]), false, CancellationToken.None);
+        Assert.IsInstanceOfType(firstUpload.Result, typeof(OkObjectResult));
+
+        var duplicateUpload = await controller.Upload("items", 1, CreateFile("SPEC.PDF", [4, 5, 6]), false, CancellationToken.None);
+
+        Assert.IsInstanceOfType(duplicateUpload.Result, typeof(BadRequestObjectResult));
+        Assert.AreEqual(1, await db.EntityAttachments.CountAsync());
     }
 
     private static EntityAttachmentsController CreateController(AppDbContext db) =>

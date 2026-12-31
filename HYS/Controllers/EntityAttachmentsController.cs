@@ -42,10 +42,9 @@ public sealed class EntityAttachmentsController(AppDbContext db) : ControllerBas
             .Where(item => item.OwnerType == ownerType && item.OwnerId == ownerId)
             .OrderByDescending(item => item.IsDefault)
             .ThenByDescending(item => item.CreatedAtUtc)
-            .Select(item => new EntityAttachmentDto(item.Id, item.FileName, item.ContentType, item.IsDefault, item.CreatedAtUtc))
             .ToListAsync(cancellationToken);
 
-        return Ok(attachments);
+        return Ok(attachments.Select(ToDto).ToList());
     }
 
     [HttpPost]
@@ -66,6 +65,12 @@ public sealed class EntityAttachmentsController(AppDbContext db) : ControllerBas
         var fileName = Path.GetFileName(file.FileName.Replace('\\', '/'));
         if (string.IsNullOrWhiteSpace(fileName) || fileName.Any(char.IsControl))
             return BadRequest("Dosya adı geçersiz.");
+        var existingFileNames = await db.EntityAttachments
+            .Where(item => item.OwnerType == ownerType && item.OwnerId == ownerId)
+            .Select(item => item.FileName)
+            .ToListAsync(cancellationToken);
+        if (existingFileNames.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+            return BadRequest("Bu dosya zaten eklenmiş.");
         var extension = Path.GetExtension(fileName);
         if (!SupportedFileTypes.TryGetValue(extension, out var contentType))
             return BadRequest("Bu dosya türü desteklenmiyor.");
@@ -180,7 +185,19 @@ public sealed class EntityAttachmentsController(AppDbContext db) : ControllerBas
             : string.Empty;
 
     private static EntityAttachmentDto ToDto(EntityAttachment attachment) =>
-        new(attachment.Id, attachment.FileName, attachment.ContentType, attachment.IsDefault, attachment.CreatedAtUtc);
+        new(
+            attachment.Id,
+            attachment.FileName,
+            attachment.ContentType,
+            attachment.IsDefault,
+            attachment.CreatedAtUtc,
+            attachment.Content.Length);
 }
 
-public sealed record EntityAttachmentDto(int Id, string FileName, string ContentType, bool IsDefault, DateTime CreatedAtUtc);
+public sealed record EntityAttachmentDto(
+    int Id,
+    string FileName,
+    string ContentType,
+    bool IsDefault,
+    DateTime CreatedAtUtc,
+    long FileSize);
