@@ -31,10 +31,12 @@ import WorkOrdersPage from './pages/WorkOrdersPage';
 import PersonnelPage from './pages/PersonnelPage';
 import FinanceMovementsPage from './pages/FinanceMovementsPage';
 import FinanceStatusDefinitionsPage from './pages/FinanceStatusDefinitionsPage';
+import FinanceDefinitionListsPage from './pages/FinanceDefinitionListsPage';
+import FinanceRatesPage from './pages/FinanceRatesPage';
 import MaterialRecipesPage from './pages/MaterialRecipesPage';
 import { apiFetch, clearAccessToken, getAccessToken, readApiError } from './apiClient';
 import { setCurrentPermissions } from './auth/permissionAccess';
-import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS, CURRENT_DEFINITION_SCREENS, FIXED_ASSET_DEFINITION_SCREENS, MATERIAL_DEFINITION_SCREENS, MATERIAL_REPORT_SCREENS, resolveMenuLayout } from './data/menuRegistry';
+import { getScreenById, MENU_TREE, READY_SCREENS, WORK_ORDER_DEFINITION_SCREENS, CURRENT_DEFINITION_SCREENS, FINANCE_DEFINITION_SCREENS, FIXED_ASSET_DEFINITION_SCREENS, MATERIAL_DEFINITION_SCREENS, MATERIAL_REPORT_SCREENS, resolveMenuLayout } from './data/menuRegistry';
 import ActionButton from './components/ActionButton';
 
 const SHORTCUTS_URL = 'https://localhost:7027/api/shortcuts';
@@ -1372,8 +1374,15 @@ function App() {
                 {activePage === 'personnel' && <ScreenFrame><PersonnelPage /></ScreenFrame>}
                 {activePage === 'finance-movements' && <ScreenFrame><FinanceMovementsPage shortcutMap={shortcutMap} /></ScreenFrame>}
                 {activePage === 'finance-status-definitions' && <ScreenFrame><FinanceStatusDefinitionsPage shortcutMap={shortcutMap} /></ScreenFrame>}
+                {FINANCE_DEFINITION_SCREENS.map((screen) => activePage === screen.id && (
+                    <ScreenFrame key={screen.id}>
+                        {screen.kind === 'rate'
+                            ? <FinanceRatesPage />
+                            : <FinanceDefinitionListsPage kind={screen.kind} />}
+                    </ScreenFrame>
+                ))}
                 {activePage === 'material-recipes' && <ScreenFrame><MaterialRecipesPage shortcutMap={shortcutMap} /></ScreenFrame>}
-                {['material-special-codes', 'material-categories', 'material-units', 'currency-units', 'material-unit-prices'].map((screenId) => activePage === screenId && (
+                {['material-special-codes', 'material-categories', 'material-vat-definitions', 'material-units', 'currency-units', 'material-unit-prices'].map((screenId) => activePage === screenId && (
                     <ScreenFrame key={screenId}><MaterialCatalogPage screenId={screenId} /></ScreenFrame>
                 ))}
                 {WORK_ORDER_DEFINITION_SCREENS.map((screen) => activePage === screen.id && (
@@ -1393,7 +1402,7 @@ function App() {
                 {activePage === 'appearance-settings' && <ScreenFrame><AppearanceSettingsPage value={appearance} onChange={setAppearance} /></ScreenFrame>}
                 {activePage === 'audit-logs' && <ScreenFrame><AuditLogsPage /></ScreenFrame>}
                 {activePage &&
-                !['home', 'help', 'favorites', 'warehouses', 'material-types', 'material-categories', 'material-scopes', 'material-groups', 'material-subgroups', 'material-recipes', 'items', 'stock-movements', 'excel-import', 'integration-params', 'asset-cards', 'fixed-asset-definitions', ...FIXED_ASSET_DEFINITION_SCREENS.map((screen) => screen.id), 'currents', 'current-definitions', ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id), 'custody', 'contracts', 'progress-billing', 'work-orders', 'personnel', 'finance-movements', 'finance-status-definitions', 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
+                !['home', 'help', 'favorites', 'warehouses', 'material-types', 'material-categories', 'material-scopes', 'material-groups', 'material-subgroups', 'material-recipes', 'items', 'stock-movements', 'excel-import', 'integration-params', 'asset-cards', 'fixed-asset-definitions', ...FIXED_ASSET_DEFINITION_SCREENS.map((screen) => screen.id), 'currents', 'current-definitions', ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id), 'custody', 'contracts', 'progress-billing', 'work-orders', 'personnel', 'finance-movements', 'finance-status-definitions', ...FINANCE_DEFINITION_SCREENS.map((screen) => screen.id), 'ai-assistant', 'user-admin', 'permission-catalog', 'account-security', 'appearance-settings', 'audit-logs'].includes(activePage) &&
                 !WORK_ORDER_DEFINITION_SCREENS.some((screen) => screen.id === activePage) && (
                         <div style={{ padding: '64px 32px', textAlign: 'center', color: '#475569' }}>
                             <h2 style={{ marginBottom: '8px' }}>{activeScreenObj?.label}</h2>

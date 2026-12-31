@@ -701,6 +701,9 @@ namespace HYS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("Balance")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -712,6 +715,12 @@ namespace HYS.Migrations
                     b.Property<string>("CurrencyCode")
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("Expense")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Income")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("InventoryDirection")
                         .HasColumnType("int");
@@ -732,6 +741,9 @@ namespace HYS.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int?>("ResponsiblePersonnelId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("WarehouseId")
                         .HasColumnType("int");
 
@@ -740,6 +752,8 @@ namespace HYS.Migrations
                     b.HasIndex("Kind")
                         .IsUnique()
                         .HasFilter("[Kind] = 'status' AND [IsDefault] = 1");
+
+                    b.HasIndex("ResponsiblePersonnelId");
 
                     b.HasIndex("WarehouseId");
 
@@ -758,22 +772,47 @@ namespace HYS.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("BuyRate")
-                        .HasColumnType("decimal(18,6)");
+                        .HasColumnType("decimal(18,6)")
+                        .HasColumnName("ALISKUR");
 
-                    b.Property<string>("CurrencyCode")
+                    b.Property<string>("Code")
                         .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("nvarchar(3)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<DateTime>("RateDate")
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("SellRate")
-                        .HasColumnType("decimal(18,6)");
+                        .HasColumnType("decimal(18,6)")
+                        .HasColumnName("SATISKUR");
+
+                    b.Property<string>("SourceCurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnName("KAYNAKDOVIZ");
+
+                    b.Property<string>("TargetCurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasColumnName("HEDEFDOVIZ");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CurrencyCode", "RateDate")
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("SourceCurrencyCode", "TargetCurrencyCode", "RateDate")
                         .IsUnique();
 
                     b.ToTable("FinanceExchangeRates");
@@ -1729,6 +1768,35 @@ namespace HYS.Migrations
                     b.ToTable("MaterialUnitPrices");
                 });
 
+            modelBuilder.Entity("HYS.Models.MaterialVatDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("MaterialVatDefinitions");
+                });
+
             modelBuilder.Entity("HYS.Models.Personnel", b =>
                 {
                     b.Property<int>("Id")
@@ -2539,10 +2607,17 @@ namespace HYS.Migrations
 
             modelBuilder.Entity("HYS.Models.FinanceDefinition", b =>
                 {
+                    b.HasOne("HYS.Models.Personnel", "ResponsiblePersonnel")
+                        .WithMany()
+                        .HasForeignKey("ResponsiblePersonnelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HYS.Models.Warehouse", "Warehouse")
                         .WithMany()
                         .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ResponsiblePersonnel");
 
                     b.Navigation("Warehouse");
                 });

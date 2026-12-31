@@ -13,6 +13,14 @@ export const CURRENT_DEFINITION_SCREENS = [
     { id: 'current-payment-term-definitions', kind: 'payment-term', label: 'Ödeme Vadeleri', permission: 'currents.menu', ready: true, favorite: true, aliases: ['ödeme vadesi', 'ödeme vadeleri'] },
 ];
 
+export const FINANCE_DEFINITION_SCREENS = [
+    { id: 'finance-banks', kind: 'bank', label: 'Banka Listesi', permission: 'finance.menu', ready: true, favorite: true, aliases: ['banka listesi', 'banka tanımları'] },
+    { id: 'finance-cards', kind: 'card', label: 'Kart Listesi', permission: 'finance.menu', ready: true, favorite: true, aliases: ['kart listesi', 'kart tanımları'] },
+    { id: 'finance-currencies', kind: 'currency', label: 'Döviz Cinsi', permission: 'finance.menu', ready: true, favorite: true, aliases: ['döviz cinsi', 'para birimleri'] },
+    { id: 'finance-document-types', kind: 'document-type', label: 'Evrak Tipi', permission: 'finance.menu', ready: true, favorite: true, aliases: ['evrak tipi', 'finans evrak tipleri'] },
+    { id: 'finance-rates', kind: 'rate', label: 'Kur Listesi', permission: 'finance.menu', ready: true, favorite: true, aliases: ['kur listesi', 'döviz kurları'] },
+];
+
 export const FIXED_ASSET_DEFINITION_SCREENS = [
     { id: 'fixed-asset-status-definitions', kind: 'status', label: 'Varlık Durumu', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık durumları', 'varlık durumu tanımları'] },
     { id: 'fixed-asset-type-definitions', kind: 'type', label: 'Varlık Türü', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık türleri', 'varlık türü tanımları'] },
@@ -36,6 +44,7 @@ export const MATERIAL_DEFINITION_SCREENS = [
     { id: 'material-categories', label: '09 Kategori Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['kategori listesi', 'malzeme kategorileri', 'kategori tanımları'] },
     { id: 'material-units', label: '10 Birim Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['birim listesi', 'birimler'] },
     { id: 'currency-units', label: '11 Para Birim Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['para birimleri', 'para birimi'] },
+    { id: 'material-vat-definitions', label: '12 KDV Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['kdv listesi', 'kdv tanımları'] },
     { id: 'material-unit-prices', label: '13 Malzeme Birim Fiyat Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['malzeme birim fiyat', 'birim fiyat listesi'] },
 ];
 
@@ -117,6 +126,12 @@ export const MENU_TREE = [
                         label: 'Cari Tanımlar',
                         icon: '📁',
                         screens: CURRENT_DEFINITION_SCREENS,
+                    },
+                    {
+                        key: 'finance-definition-lists',
+                        label: 'Finans Tanımları',
+                        icon: '📁',
+                        screens: FINANCE_DEFINITION_SCREENS,
                     },
                 ],
             },

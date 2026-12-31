@@ -26,6 +26,7 @@ namespace HYS.Data
         public DbSet<MaterialSubgroup> MaterialSubgroups { get; set; }
         public DbSet<MaterialSpecialCode> MaterialSpecialCodes { get; set; }
         public DbSet<MaterialUnit> MaterialUnits { get; set; }
+        public DbSet<MaterialVatDefinition> MaterialVatDefinitions { get; set; }
         public DbSet<MaterialUnitPrice> MaterialUnitPrices { get; set; }
         public DbSet<MaterialRecipe> MaterialRecipes { get; set; }
         public DbSet<MaterialRecipeLine> MaterialRecipeLines { get; set; }
@@ -217,6 +218,9 @@ namespace HYS.Data
                 .HasIndex(item => new { item.GroupCode, item.Code })
                 .IsUnique();
             modelBuilder.Entity<MaterialUnit>()
+                .HasIndex(item => item.Code)
+                .IsUnique();
+            modelBuilder.Entity<MaterialVatDefinition>()
                 .HasIndex(item => item.Code)
                 .IsUnique();
             modelBuilder.Entity<MaterialUnitPrice>()
@@ -820,9 +824,18 @@ namespace HYS.Data
                 .WithMany()
                 .HasForeignKey(definition => definition.WarehouseId)
                 .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FinanceDefinition>()
+                .HasOne(definition => definition.ResponsiblePersonnel)
+                .WithMany()
+                .HasForeignKey(definition => definition.ResponsiblePersonnelId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<FinanceExchangeRate>()
-                .HasIndex(rate => new { rate.CurrencyCode, rate.RateDate })
+                .HasIndex(rate => rate.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<FinanceExchangeRate>()
+                .HasIndex(rate => new { rate.SourceCurrencyCode, rate.TargetCurrencyCode, rate.RateDate })
                 .IsUnique();
 
             modelBuilder.Entity<FinanceMovement>()

@@ -93,16 +93,22 @@ public static class FinanceDevelopmentSeeder
         })
         {
             if (await db.FinanceExchangeRates.AnyAsync(
-                    rate => rate.CurrencyCode == currencyCode && rate.RateDate == rateDate,
+                    rate => rate.SourceCurrencyCode == currencyCode &&
+                        rate.TargetCurrencyCode == "TRY" &&
+                        rate.RateDate == rateDate,
                     cancellationToken))
                 continue;
 
             db.FinanceExchangeRates.Add(new FinanceExchangeRate
             {
-                CurrencyCode = currencyCode,
+                Code = $"{currencyCode}-TRY-{rateDate:yyyyMMdd}",
+                Name = $"{currencyCode} / TRY",
+                SourceCurrencyCode = currencyCode,
+                TargetCurrencyCode = "TRY",
                 RateDate = rateDate,
                 BuyRate = buyRate,
                 SellRate = sellRate,
+                IsActive = true,
             });
         }
 

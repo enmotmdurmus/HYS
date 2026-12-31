@@ -60,7 +60,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
             currents,
             definitions.Select(ToDefinitionDto).ToArray(),
             latestRates.Values
-                .OrderBy(rate => rate.CurrencyCode, StringComparer.Ordinal)
+                .OrderBy(rate => rate.SourceCurrencyCode, StringComparer.Ordinal)
                 .Select(ToRateDto)
                 .ToArray(),
             items,
@@ -458,11 +458,13 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
     {
         var rates = await db.FinanceExchangeRates
             .AsNoTracking()
-            .Where(rate => rate.RateDate <= date.Date)
+            .Where(rate => rate.RateDate <= date.Date &&
+                rate.IsActive &&
+                rate.TargetCurrencyCode == "TRY")
             .OrderByDescending(rate => rate.RateDate)
             .ToListAsync(cancellationToken);
         return rates
-            .GroupBy(rate => FinanceCalculationService.NormalizeCurrencyCode(rate.CurrencyCode), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(rate => FinanceCalculationService.NormalizeCurrencyCode(rate.SourceCurrencyCode), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
     }
 
@@ -603,7 +605,7 @@ public sealed class FinanceMovementsController(AppDbContext db) : ControllerBase
             definition.IsDefault);
 
     private static FinanceRateDto ToRateDto(FinanceExchangeRate rate) =>
-        new(rate.CurrencyCode, rate.RateDate, rate.BuyRate, rate.SellRate);
+        new(rate.SourceCurrencyCode, rate.RateDate, rate.BuyRate, rate.SellRate, rate.TargetCurrencyCode);
 
     private static string GenerateNumber() => $"FIN-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}"[..32];
 
@@ -621,7 +623,12 @@ public sealed record FinanceMovementLookupsDto(
 
 public sealed record FinanceItemLookupDto(int Id, string Code, string Name, string Unit);
 public sealed record FinanceWarehouseLookupDto(int Id, string Code, string Name);
-public sealed record FinanceRateDto(string CurrencyCode, DateTime RateDate, decimal BuyRate, decimal SellRate);
+public sealed record FinanceRateDto(
+    string CurrencyCode,
+    DateTime RateDate,
+    decimal BuyRate,
+    decimal SellRate,
+    string? TargetCurrencyCode = null);
 
 public sealed record SaveFinanceMovementRequest(
     [MaxLength(40)] string? Number,

@@ -63,6 +63,18 @@
     ]
   },
   {
+    "id": "material-vat-definitions",
+    "category": "Malzeme yönetimi",
+    "title": "KDV Listesi",
+    "screenId": "material-vat-definitions",
+    "keywords": ["kdv", "kdv listesi", "kdv kodu"],
+    "summary": "Malzeme yönetiminde kullanılacak KDV kodlarını ve tanımlarını yönetin.",
+    "steps": [
+      "Malzeme Yönetimi → Tanımlar → 12 KDV Listesi ekranını açın.",
+      "KDV kodu, KDV tanımı ve aktiflik bilgisini girin. Kod her listede benzersiz olmalıdır."
+    ]
+  },
+  {
     "id": "movements",
     "category": "Malzeme yönetimi",
     "title": "Stok Hareketleri ve Canlı Stok Bakiyesi",
@@ -101,6 +113,66 @@
       "Satırlarda para birimi ve borç/alacak tutarlarını belirleyin. İşçilik ve taş satırları miktar, fiyat, milyem ve taş ağırlığına göre hesaplanır.",
       "Stok satırları yalnızca stok görüntüleme ve oluşturma yetkisi olan kullanıcılar tarafından eklenebilir; stok miktarı eksiye düşecekse kayıt reddedilir.",
       "Cari seçimi ve işlem tarihi değiştiğinde önceki bakiye TRY, USD ve HAS olarak görüntülenir. Kayıt listesinde USD ve HAS bakiyeleri yer alır."
+    ]
+  },
+  {
+    "id": "finance-banks",
+    "category": "Finans yönetimi",
+    "title": "Banka Listesi",
+    "screenId": "finance-banks",
+    "keywords": ["banka", "banka listesi", "sorumlu personel"],
+    "summary": "Banka kodu, tanımı, durumu ve sorumlu personeli yönetin.",
+    "steps": [
+      "Finans Yönetimi → Tanımlar → Finans Tanımları → Banka Listesi ekranını açın.",
+      "Kod ve tanım girin, isterseniz etkin personel listesinden sorumlu seçin ve kaydı Aktif olarak işaretleyin."
+    ]
+  },
+  {
+    "id": "finance-cards",
+    "category": "Finans yönetimi",
+    "title": "Kart Listesi",
+    "screenId": "finance-cards",
+    "keywords": ["kart", "kart listesi", "gelir", "gider", "bakiye"],
+    "summary": "Kart tanımlarını gelir, gider, bakiye ve sorumlu personel bilgileriyle yönetin.",
+    "steps": [
+      "Finans Yönetimi → Tanımlar → Finans Tanımları → Kart Listesi ekranını açın.",
+      "Standart kod, tanım ve aktiflik alanlarına ek olarak gelir, gider, bakiye ve sorumlu personel bilgilerini girin."
+    ]
+  },
+  {
+    "id": "finance-currencies",
+    "category": "Finans yönetimi",
+    "title": "Döviz Cinsi",
+    "screenId": "finance-currencies",
+    "keywords": ["döviz cinsi", "para birimi", "döviz kodu"],
+    "summary": "Finans hareketlerinde ve kur tanımlarında kullanılacak döviz cinslerini yönetin.",
+    "steps": [
+      "Finans Yönetimi → Tanımlar → Finans Tanımları → Döviz Cinsi ekranını açın.",
+      "Döviz kodu, tanımı ve aktiflik bilgisini girin. Kur Listesi yalnızca etkin dövizleri kullanır."
+    ]
+  },
+  {
+    "id": "finance-document-types",
+    "category": "Finans yönetimi",
+    "title": "Evrak Tipi",
+    "screenId": "finance-document-types",
+    "keywords": ["evrak tipi", "finans evrakı", "belge türü"],
+    "summary": "Finans hareketlerinde seçilecek evrak tiplerini yönetin.",
+    "steps": [
+      "Finans Yönetimi → Tanımlar → Finans Tanımları → Evrak Tipi ekranını açın.",
+      "Evrak kodu, tanımı ve aktiflik bilgisini girin."
+    ]
+  },
+  {
+    "id": "finance-rates",
+    "category": "Finans yönetimi",
+    "title": "Kur Listesi",
+    "screenId": "finance-rates",
+    "keywords": ["kur listesi", "kaynak döviz", "hedef döviz", "alış kur", "satış kur"],
+    "summary": "Tarih bazında kaynak ve hedef döviz çiftleri için alış ve satış kurlarını yönetin.",
+    "steps": [
+      "Finans Yönetimi → Tanımlar → Finans Tanımları → Kur Listesi ekranını açın.",
+      "Standart kod, tanım ve aktiflik alanlarına ek olarak kaynak döviz, hedef döviz, kur tarihi, alış kur ve satış kur değerlerini girin."
     ]
   },
   {

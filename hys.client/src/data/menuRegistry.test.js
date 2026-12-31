@@ -6,6 +6,7 @@ import {
     MATERIAL_DEFINITION_SCREENS,
     MATERIAL_REPORT_SCREENS,
     CURRENT_DEFINITION_SCREENS,
+    FINANCE_DEFINITION_SCREENS,
     FIXED_ASSET_DEFINITION_SCREENS,
     MENU_TREE,
     getMenuScreens,
@@ -35,6 +36,7 @@ test('Malzeme menu exposes the screenshot navigation labels', () => {
         '09 Kategori Listesi',
         '10 Birim Listesi',
         '11 Para Birim Listesi',
+        '12 KDV Listesi',
         '13 Malzeme Birim Fiyat Listesi',
     ]);
 });
@@ -74,10 +76,10 @@ test('Malzeme definitions expose implemented list screens and keep reports plann
     assert.equal(materialSubgroups.ready, true);
     const materialRecipes = MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === 'material-recipes');
     assert.equal(materialRecipes.ready, true);
-    for (const screenId of ['material-special-codes', 'material-units', 'currency-units', 'material-unit-prices']) {
+    for (const screenId of ['material-special-codes', 'material-units', 'currency-units', 'material-vat-definitions', 'material-unit-prices']) {
         assert.equal(MATERIAL_DEFINITION_SCREENS.find((screen) => screen.id === screenId)?.ready, true);
     }
-    assert.equal(MATERIAL_DEFINITION_SCREENS.filter((screen) => screen.ready).length, 11);
+    assert.equal(MATERIAL_DEFINITION_SCREENS.filter((screen) => screen.ready).length, 12);
     assert.equal(reports.screens[0].ready, false);
 });
 
@@ -111,6 +113,7 @@ test('Finance and Sistem remain registered with their submenu entries', () => {
     assert.equal(finance.children.find((child) => child.id === 'currents')?.label, 'Cari Kartları');
     const financeDefinitions = finance.children.find((child) => child.key === 'finance-definitions');
     const currentDefinitions = financeDefinitions.children.find((child) => child.key === 'current-definitions');
+    const financeLists = financeDefinitions.children.find((child) => child.key === 'finance-definition-lists');
     assert.equal(currentDefinitions.label, 'Cari Tanımlar');
     assert.deepEqual(currentDefinitions.screens.map((screen) => screen.label), [
         'Cari Tipi',
@@ -122,6 +125,17 @@ test('Finance and Sistem remain registered with their submenu entries', () => {
     assert.deepEqual(
         CURRENT_DEFINITION_SCREENS.map((screen) => getMenuScreens().find((item) => item.id === screen.id)?.label),
         currentDefinitions.screens.map((screen) => screen.label)
+    );
+    assert.deepEqual(financeLists.screens.map((screen) => screen.label), [
+        'Banka Listesi',
+        'Kart Listesi',
+        'Döviz Cinsi',
+        'Evrak Tipi',
+        'Kur Listesi',
+    ]);
+    assert.deepEqual(
+        FINANCE_DEFINITION_SCREENS.map((screen) => getMenuScreens().find((item) => item.id === screen.id)?.label),
+        financeLists.screens.map((screen) => screen.label)
     );
     assert.ok(sistem);
     assert.ok(sistem.children.some((child) => child.id === 'user-admin'));
@@ -142,6 +156,7 @@ test('Registered ready screens have route or interaction handlers outside Malzem
         ...CURRENT_DEFINITION_SCREENS.map((screen) => screen.id),
         'finance-movements',
         'finance-status-definitions',
+        ...FINANCE_DEFINITION_SCREENS.map((screen) => screen.id),
         'material-recipes',
         'material-special-codes',
         'material-categories',
@@ -174,7 +189,7 @@ test('Registered ready screens have route or interaction handlers outside Malzem
         screen.ready === true &&
         !['items', 'stock-movements', 'warehouses', 'material-scopes', 'material-groups', 'material-subgroups',
             'material-special-codes', 'material-recipes', 'material-types', 'material-categories', 'material-units',
-            'currency-units', 'material-unit-prices', 'material-reports'].includes(screen.id) &&
+            'currency-units', 'material-vat-definitions', 'material-unit-prices', 'material-reports'].includes(screen.id) &&
         screen.id !== 'home'
     );
 
@@ -184,6 +199,9 @@ test('Registered ready screens have route or interaction handlers outside Malzem
             continue;
         }
         if (screen.id.startsWith('current-') && screen.id.endsWith('-definitions') && appSource.includes('CURRENT_DEFINITION_SCREENS.map')) {
+            continue;
+        }
+        if (screen.id.startsWith('finance-') && appSource.includes('FINANCE_DEFINITION_SCREENS.map')) {
             continue;
         }
         if (screen.id.startsWith('fixed-asset-') && screen.id.endsWith('-definitions') && appSource.includes('FIXED_ASSET_DEFINITION_SCREENS.map')) {

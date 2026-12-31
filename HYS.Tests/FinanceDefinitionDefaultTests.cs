@@ -11,6 +11,37 @@ namespace HYS.Tests;
 public sealed class FinanceDefinitionDefaultTests
 {
     [TestMethod]
+    public async Task BankAndCardDefinitionsSaveResponsiblePersonnelAndCardAmounts()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var db = new AppDbContext(options);
+        await CreateSchemaAsync(db);
+        await db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO Personnel (Id, Name, IsActive) VALUES (1, 'Ayşe Yılmaz', 1)");
+        var controller = new FinanceDefinitionsController(db);
+
+        var bank = await controller.Create(
+            new SaveFinanceDefinitionRequest("bank", "BNK01", "Örnek Banka", null, null, null, true, false, 1),
+            CancellationToken.None);
+        var card = await controller.Create(
+            new SaveFinanceDefinitionRequest("card", "CARD01", "Örnek Kart", null, null, null, true, false, 1, 1500m, 250m, 1250m),
+            CancellationToken.None);
+
+        var bankDto = (FinanceDefinitionDto)((CreatedAtActionResult)bank.Result!).Value!;
+        var cardDto = (FinanceDefinitionDto)((CreatedAtActionResult)card.Result!).Value!;
+        Assert.AreEqual("Ayşe Yılmaz", bankDto.ResponsiblePersonnelName);
+        Assert.AreEqual(1500m, cardDto.Income);
+        Assert.AreEqual(250m, cardDto.Expense);
+        Assert.AreEqual(1250m, cardDto.Balance);
+        Assert.AreEqual("Ayşe Yılmaz", cardDto.ResponsiblePersonnelName);
+    }
+
+    [TestMethod]
     public async Task SettingStatusDefaultReplacesPreviousDefault()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
@@ -107,6 +138,11 @@ public sealed class FinanceDefinitionDefaultTests
 
     private static Task<int> CreateSchemaAsync(AppDbContext db) =>
         db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE Personnel (
+                Id INTEGER NOT NULL PRIMARY KEY,
+                Name TEXT NOT NULL,
+                IsActive INTEGER NOT NULL
+            );
             CREATE TABLE FinanceDefinitions (
                 Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
                 Kind TEXT NOT NULL,
@@ -114,6 +150,10 @@ public sealed class FinanceDefinitionDefaultTests
                 Name TEXT NOT NULL,
                 CurrencyCode TEXT NULL,
                 WarehouseId INTEGER NULL,
+                ResponsiblePersonnelId INTEGER NULL,
+                Income TEXT NULL,
+                Expense TEXT NULL,
+                Balance TEXT NULL,
                 InventoryDirection INTEGER NULL,
                 IsActive INTEGER NOT NULL,
                 IsDefault INTEGER NOT NULL,

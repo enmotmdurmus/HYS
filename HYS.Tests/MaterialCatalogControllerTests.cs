@@ -12,6 +12,35 @@ namespace HYS.Tests;
 public sealed class MaterialCatalogControllerTests
 {
     [TestMethod]
+    public async Task MaterialVatDefinitionsUseStandardFieldsAndUniqueCodes()
+    {
+        await using var connection = await CreateDatabaseAsync();
+        await using var db = CreateContext(connection);
+        var controller = new MaterialVatDefinitionsController(db);
+
+        var created = await controller.Create(
+            new SaveMaterialVatDefinitionRequest(" 20 ", " KDV %20 ", true),
+            CancellationToken.None);
+        var duplicate = await controller.Create(
+            new SaveMaterialVatDefinitionRequest("20", "Yinelenen", true),
+            CancellationToken.None);
+
+        Assert.IsInstanceOfType(created.Result, typeof(CreatedAtActionResult));
+        Assert.IsInstanceOfType(duplicate.Result, typeof(ConflictObjectResult));
+        var definition = await db.MaterialVatDefinitions.SingleAsync();
+        Assert.AreEqual("20", definition.Code);
+        Assert.AreEqual("KDV %20", definition.Name);
+
+        var updated = await controller.Update(
+            definition.Id,
+            new SaveMaterialVatDefinitionRequest("10", "KDV %10", false),
+            CancellationToken.None);
+        Assert.IsInstanceOfType(updated.Result, typeof(OkObjectResult));
+        Assert.AreEqual("10", definition.Code);
+        Assert.IsFalse(definition.IsActive);
+    }
+
+    [TestMethod]
     public async Task SpecialCodesAreUniqueWithinTheirGroupAndCanBeUpdated()
     {
         await using var connection = await CreateDatabaseAsync();
@@ -129,6 +158,13 @@ public sealed class MaterialCatalogControllerTests
                 IsActive INTEGER NOT NULL
             );
             CREATE UNIQUE INDEX IX_MaterialUnits_Code ON MaterialUnits (Code);
+            CREATE TABLE MaterialVatDefinitions (
+                Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                Code TEXT NOT NULL,
+                Name TEXT NOT NULL,
+                IsActive INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX IX_MaterialVatDefinitions_Code ON MaterialVatDefinitions (Code);
             CREATE TABLE Items (
                 Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
                 Code TEXT NOT NULL,
@@ -165,6 +201,10 @@ public sealed class MaterialCatalogControllerTests
                 Name TEXT NOT NULL,
                 CurrencyCode TEXT NULL,
                 WarehouseId INTEGER NULL,
+                ResponsiblePersonnelId INTEGER NULL,
+                Income TEXT NULL,
+                Expense TEXT NULL,
+                Balance TEXT NULL,
                 InventoryDirection INTEGER NULL,
                 IsActive INTEGER NOT NULL,
                 IsDefault INTEGER NOT NULL,

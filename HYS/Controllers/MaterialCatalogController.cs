@@ -324,3 +324,67 @@ public sealed record MaterialUnitPriceDto(
     string CurrencyCode,
     decimal UnitPrice,
     bool IsActive);
+
+[ApiController]
+[Route("api/material-vat-definitions")]
+public sealed class MaterialVatDefinitionsController(AppDbContext db) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<MaterialVatDefinition>>> GetAll(CancellationToken cancellationToken) =>
+        Ok(await db.MaterialVatDefinitions
+            .AsNoTracking()
+            .OrderBy(item => item.Code)
+            .ToListAsync(cancellationToken));
+
+    [HttpPost]
+    public async Task<ActionResult<MaterialVatDefinition>> Create(
+        [FromBody] SaveMaterialVatDefinitionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (code, name, error) = Validate(request);
+        if (error is not null) return BadRequest(error);
+        if (await db.MaterialVatDefinitions.AnyAsync(item => item.Code == code, cancellationToken))
+            return Conflict("Bu KDV kodu zaten kullanılıyor.");
+
+        var definition = new MaterialVatDefinition { Code = code!, Name = name!, IsActive = request.IsActive };
+        db.MaterialVatDefinitions.Add(definition);
+        await db.SaveChangesAsync(cancellationToken);
+        return CreatedAtAction(nameof(GetAll), new { }, definition);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<MaterialVatDefinition>> Update(
+        int id,
+        [FromBody] SaveMaterialVatDefinitionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var definition = await db.MaterialVatDefinitions.FindAsync([id], cancellationToken);
+        if (definition is null) return NotFound("KDV tanımı bulunamadı.");
+
+        var (code, name, error) = Validate(request);
+        if (error is not null) return BadRequest(error);
+        if (await db.MaterialVatDefinitions.AnyAsync(
+                item => item.Id != id && item.Code == code,
+                cancellationToken))
+            return Conflict("Bu KDV kodu zaten kullanılıyor.");
+
+        definition.Code = code!;
+        definition.Name = name!;
+        definition.IsActive = request.IsActive;
+        await db.SaveChangesAsync(cancellationToken);
+        return Ok(definition);
+    }
+
+    private static (string? Code, string? Name, string? Error) Validate(SaveMaterialVatDefinitionRequest request)
+    {
+        var code = request.Code?.Trim();
+        var name = request.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(code)) return (null, null, "KDV kodu zorunludur.");
+        if (code.Length > 40) return (null, null, "KDV kodu en fazla 40 karakter olabilir.");
+        if (string.IsNullOrWhiteSpace(name)) return (null, null, "KDV tanımı zorunludur.");
+        if (name.Length > 150) return (null, null, "KDV tanımı en fazla 150 karakter olabilir.");
+        return (code, name, null);
+    }
+}
+
+public sealed record SaveMaterialVatDefinitionRequest(string? Code, string? Name, bool IsActive);

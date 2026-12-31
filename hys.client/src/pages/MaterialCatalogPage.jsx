@@ -81,6 +81,23 @@ const CONFIGS = {
         initialForm: { code: '', name: '', isActive: true },
         widths: { id: 70, code: 180, name: 300, isActive: 110 },
     },
+    'material-vat-definitions': {
+        title: '12 KDV Listesi',
+        endpoint: `${API_ROOT}/material-vat-definitions`,
+        columns: [
+            { key: 'id', label: 'ID', value: (row) => row.id },
+            { key: 'code', label: 'KDV Kodu', value: (row) => row.code },
+            { key: 'name', label: 'KDV Tanımı', value: (row) => row.name },
+            { key: 'isActive', label: 'Aktif', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
+        ],
+        fields: [
+            { key: 'code', label: 'KDV Kodu', required: true, maxLength: 40 },
+            { key: 'name', label: 'KDV Tanımı', required: true, maxLength: 150 },
+            { key: 'isActive', label: 'Aktif', type: 'checkbox', defaultValue: true },
+        ],
+        initialForm: { code: '', name: '', isActive: true },
+        widths: { id: 70, code: 150, name: 260, isActive: 110 },
+    },
     'currency-units': {
         title: '11 Para Birim Listesi',
         endpoint: `${API_ROOT}/finance-definitions`,

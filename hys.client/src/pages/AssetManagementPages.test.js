@@ -111,6 +111,27 @@ test('Fixed asset cards expose the requested legacy fields and ID/name pairs', (
     assert.match(source, /colorId: form\.colorId \? Number\(form\.colorId\) : null/);
 });
 
+test('Finance definition and rate lists expose their requested linked fields', () => {
+    const definitionsSource = readSource('./FinanceDefinitionListsPage.jsx');
+    const ratesSource = readSource('./FinanceRatesPage.jsx');
+
+    for (const label of ['Banka Listesi', 'Kart Listesi', 'Döviz Cinsi', 'Evrak Tipi', 'Sorumlu Personel', 'Gelir', 'Gider', 'Bakiye']) {
+        assert.ok(definitionsSource.includes(label), `${label} should be available on finance definition lists`);
+    }
+    for (const label of ['Kaynak Döviz', 'Hedef Döviz', 'Alış Kur', 'Satış Kur', 'Kur Tarihi']) {
+        assert.ok(ratesSource.includes(label), `${label} should be available on the rate list`);
+    }
+    assert.match(ratesSource, /finance-rates/);
+});
+
+test('Material KDV list uses standard material definition fields', () => {
+    const source = readSource('./MaterialCatalogPage.jsx');
+    assert.match(source, /'material-vat-definitions'/);
+    assert.match(source, /\/material-vat-definitions/);
+    assert.match(source, /label: 'KDV Kodu'/);
+    assert.match(source, /label: 'KDV Tanımı'/);
+});
+
 test('Custody workflows select personnel, transfer between people, and return to a location', () => {
     const source = readSource('./AssetCustodiesPage.jsx');
 

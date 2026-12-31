@@ -56,6 +56,18 @@ public sealed class FinanceDefinition
     [ForeignKey(nameof(WarehouseId))]
     public Warehouse? Warehouse { get; set; }
 
+    public int? ResponsiblePersonnelId { get; set; }
+    public Personnel? ResponsiblePersonnel { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? Income { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? Expense { get; set; }
+
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? Balance { get; set; }
+
     public ItemMovementType? InventoryDirection { get; set; }
 
     public bool IsActive { get; set; } = true;
@@ -69,14 +81,27 @@ public sealed class FinanceExchangeRate
 {
     public int Id { get; set; }
 
+    [MaxLength(40)]
+    public string Code { get; set; } = string.Empty;
+
+    [MaxLength(150)]
+    public string Name { get; set; } = string.Empty;
+
     [MaxLength(3)]
-    public string CurrencyCode { get; set; } = string.Empty;
+    [Column("KAYNAKDOVIZ")]
+    public string SourceCurrencyCode { get; set; } = string.Empty;
+
+    [MaxLength(3)]
+    [Column("HEDEFDOVIZ")]
+    public string TargetCurrencyCode { get; set; } = string.Empty;
 
     public DateTime RateDate { get; set; }
 
-    [Column(TypeName = "decimal(18,6)")]
+    [Column("ALISKUR", TypeName = "decimal(18,6)")]
     public decimal BuyRate { get; set; }
 
-    [Column(TypeName = "decimal(18,6)")]
+    [Column("SATISKUR", TypeName = "decimal(18,6)")]
     public decimal SellRate { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }
