@@ -108,7 +108,7 @@ public sealed class AssetCustodiesControllerTests
         await using var db = CreateContext(connection);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE Personnel (Id INTEGER NOT NULL PRIMARY KEY, Name TEXT NOT NULL, Department TEXT NULL, IsActive INTEGER NOT NULL);
-            CREATE TABLE FixedAssets (Id INTEGER NOT NULL PRIMARY KEY, Code TEXT NOT NULL, Name TEXT NOT NULL, IsActive INTEGER NOT NULL);
+            CREATE TABLE FixedAssets (ID INTEGER NOT NULL PRIMARY KEY, KODU TEXT NOT NULL, TANIMI TEXT NOT NULL, IsActive INTEGER NOT NULL);
             CREATE TABLE Warehouses (Id INTEGER NOT NULL PRIMARY KEY, Code TEXT NOT NULL, Name TEXT NOT NULL, IsActive INTEGER NOT NULL, IsDefault INTEGER NOT NULL);
             CREATE TABLE AuditLogs (
                 Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -136,7 +136,7 @@ public sealed class AssetCustodiesControllerTests
                 ReturnDestinationName TEXT NULL,
                 ReturnWarehouseId INTEGER NULL,
                 ReturnDepartment TEXT NULL,
-                FOREIGN KEY (AssetId) REFERENCES FixedAssets (Id),
+                FOREIGN KEY (AssetId) REFERENCES FixedAssets (ID),
                 FOREIGN KEY (PersonnelId) REFERENCES Personnel (Id),
                 FOREIGN KEY (ReturnWarehouseId) REFERENCES Warehouses (Id)
             );
@@ -163,7 +163,7 @@ public sealed class AssetCustodiesControllerTests
                 "INSERT INTO Personnel (Id, Name, Department, IsActive) VALUES (2, 'Pasif Personel', 'Bakım', 0);");
         for (var id = 1; id <= assetCount; id++)
             await db.Database.ExecuteSqlRawAsync(
-                "INSERT INTO FixedAssets (Id, Code, Name, IsActive) VALUES ({0}, {1}, {2}, 1);",
+                "INSERT INTO FixedAssets (ID, KODU, TANIMI, IsActive) VALUES ({0}, {1}, {2}, 1);",
                 id,
                 $"V-{id}",
                 $"Varlık {id}");

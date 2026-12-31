@@ -414,6 +414,73 @@ namespace HYS.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Id)
+                .HasColumnName("ID");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Code)
+                .HasColumnName("KODU");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Name)
+                .HasColumnName("TANIMI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.TypeId)
+                .HasColumnName("TIP");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.CategoryId)
+                .HasColumnName("KATEGORI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.PaymentMethodId)
+                .HasColumnName("ODEMESEKLIID");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.PaymentMethodName)
+                .HasColumnName("ODEMESEKLI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.PaymentTermId)
+                .HasColumnName("ODEMEVADESIID");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.PaymentTermName)
+                .HasColumnName("ODEMEVADESI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.TaxNumber)
+                .HasColumnName("VERGINO");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.TaxOffice)
+                .HasColumnName("VERGIDAIRESI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Phone1)
+                .HasColumnName("TELEFON1");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Phone2)
+                .HasColumnName("TELEFON2");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.FaxNumber)
+                .HasColumnName("FAXNO");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Email)
+                .HasColumnName("MAIL");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Address)
+                .HasColumnName("ADRES");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Country)
+                .HasColumnName("ULKE");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.CountryId)
+                .HasColumnName("ULKEID");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.City)
+                .HasColumnName("SEHIR");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.District)
+                .HasColumnName("ILCE");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.ResponsibleName)
+                .HasColumnName("ARACI");
+            modelBuilder.Entity<CurrentAccount>()
+                .Property(current => current.Section)
+                .HasColumnName("KISIM");
+
+            modelBuilder.Entity<CurrentAccount>()
                 .HasIndex(current => current.Code)
                 .IsUnique();
 
@@ -446,14 +513,98 @@ namespace HYS.Data
                 .IsUnique();
 
             modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Id)
+                .HasColumnName("ID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Code)
+                .HasColumnName("KODU");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Name)
+                .HasColumnName("TANIMI");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.TypeDefinitionId)
+                .HasColumnName("KATEGORIID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Category)
+                .HasColumnName("KATEGORI");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.DoorNumber)
+                .HasColumnName("KAPINO");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.OwnerName)
+                .HasColumnName("SAHIP");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.CurrentId)
+                .HasColumnName("SAHIPID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.ChassisNumber)
+                .HasColumnName("SASENO");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.EngineNumber)
+                .HasColumnName("MOTORNO");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.BrandId)
+                .HasColumnName("MARKAID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Brand)
+                .HasColumnName("MARKA");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.ModelId)
+                .HasColumnName("MODELID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Model)
+                .HasColumnName("MODEL");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.ColorId)
+                .HasColumnName("RENKID");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.Color)
+                .HasColumnName("RENK");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.ResponsibleName)
+                .HasColumnName("SORUMLU");
+
+            modelBuilder.Entity<FixedAsset>()
+                .Property(asset => asset.ResponsiblePhone)
+                .HasColumnName("TELEFON");
+
+            modelBuilder.Entity<FixedAsset>()
                 .HasOne(asset => asset.OwnerCurrent)
                 .WithMany()
                 .HasForeignKey(asset => asset.CurrentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<FixedAsset>()
+                .HasOne(asset => asset.ProjectDefinition)
+                .WithMany()
+                .HasForeignKey(asset => asset.ProjectDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<FixedAssetDefinition>()
                 .HasIndex(definition => new { definition.Kind, definition.Code })
                 .IsUnique();
+
+            modelBuilder.Entity<FixedAssetDefinition>()
+                .HasOne(definition => definition.Project)
+                .WithMany()
+                .HasForeignKey(definition => definition.ProjectId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<FixedAsset>()
                 .HasOne(asset => asset.StatusDefinition)

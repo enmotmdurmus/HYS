@@ -19,7 +19,8 @@ export const FIXED_ASSET_DEFINITION_SCREENS = [
     { id: 'fixed-asset-group-definitions', kind: 'group', label: 'Varlık Grubu', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık grupları', 'varlık grup tanımları'] },
     { id: 'fixed-asset-section-definitions', kind: 'section', label: 'Varlık Kısmı', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık kısımları', 'kısım tanımları'] },
     { id: 'fixed-asset-usage-place-definitions', kind: 'usage-place', label: 'Varlık Sarf Yeri', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık sarf yerleri', 'sarf yeri tanımları'] },
-    { id: 'fixed-asset-operation-definitions', kind: 'operation', label: 'Varlık İşletmesi', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık işletmeleri', 'işletme tanımları'] },
+    { id: 'fixed-asset-operation-definitions', kind: 'operation', label: 'İşletme Listesi', definitionLabel: 'İşletme', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık işletmeleri', 'işletme tanımları', 'varlık işletme listesi'] },
+    { id: 'fixed-asset-project-definitions', kind: 'project', label: 'Proje Listesi', definitionLabel: 'Proje', permission: 'fixed-assets.menu', ready: true, favorite: true, aliases: ['varlık projeleri', 'proje tanımları'] },
 ];
 
 export const MATERIAL_DEFINITION_SCREENS = [

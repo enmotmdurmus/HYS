@@ -38,6 +38,7 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
 
         var current = new CurrentAccount();
         Apply(current, request);
+        await SetPaymentNamesAsync(current, request, cancellationToken);
         current.CreatedAtUtc = DateTime.UtcNow;
         db.CurrentAccounts.Add(current);
         await db.SaveChangesAsync(cancellationToken);
@@ -59,6 +60,7 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
         if (error is not null) return BadRequest(error);
 
         Apply(current, request);
+        await SetPaymentNamesAsync(current, request, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         var saved = await QueryCurrents().SingleAsync(item => item.Id == id, cancellationToken);
@@ -84,6 +86,7 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
         if (code.Length > 40) return "Cari kodu en fazla 40 karakter olabilir.";
         if (string.IsNullOrWhiteSpace(name)) return "Cari adı zorunludur.";
         if (name.Length > 150) return "Cari adı en fazla 150 karakter olabilir.";
+        if (request.CountryId is <= 0) return "ÜlkeID sıfırdan büyük olmalıdır.";
         if (!string.IsNullOrWhiteSpace(request.Email) &&
             !System.Net.Mail.MailAddress.TryCreate(request.Email.Trim(), out _))
             return "E-posta adresi geçerli değil.";
@@ -125,11 +128,35 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
         current.Email = Clean(request.Email);
         current.Address = Clean(request.Address);
         current.Country = Clean(request.Country);
+        current.CountryId = request.CountryId;
         current.City = Clean(request.City);
         current.District = Clean(request.District);
         current.ResponsibleName = Clean(request.ResponsibleName);
         current.Section = Clean(request.Section);
         current.IsActive = request.IsActive;
+    }
+
+    private async Task SetPaymentNamesAsync(
+        CurrentAccount current,
+        SaveCurrentAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var definitions = await db.CurrentDefinitions
+            .AsNoTracking()
+            .Where(definition =>
+                (request.PaymentMethodId != null &&
+                 definition.Id == request.PaymentMethodId &&
+                 definition.Kind == "payment-method") ||
+                (request.PaymentTermId != null &&
+                 definition.Id == request.PaymentTermId &&
+                 definition.Kind == "payment-term"))
+            .ToListAsync(cancellationToken);
+        current.PaymentMethodName = definitions
+            .SingleOrDefault(definition => definition.Kind == "payment-method")
+            ?.Name;
+        current.PaymentTermName = definitions
+            .SingleOrDefault(definition => definition.Kind == "payment-term")
+            ?.Name;
     }
 
     private static CurrentAccountDto ToDto(CurrentAccount current) =>
@@ -143,8 +170,10 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
             ToDefinitionDto(current.Category),
             current.PaymentMethodId,
             ToDefinitionDto(current.PaymentMethod),
+            current.PaymentMethodName,
             current.PaymentTermId,
             ToDefinitionDto(current.PaymentTerm),
+            current.PaymentTermName,
             current.TaxNumber,
             current.TaxOffice,
             current.Phone1,
@@ -153,6 +182,7 @@ public sealed class CurrentsController(AppDbContext db) : ControllerBase
             current.Email,
             current.Address,
             current.Country,
+            current.CountryId,
             current.City,
             current.District,
             current.ResponsibleName,
@@ -191,6 +221,7 @@ public sealed record SaveCurrentAccountRequest(
     string? Address,
     [property: MaxLength(100)]
     string? Country,
+    int? CountryId,
     [property: MaxLength(100)]
     string? City,
     [property: MaxLength(100)]
@@ -213,8 +244,10 @@ public sealed record CurrentAccountDto(
     CurrentDefinitionDto? Category,
     int? PaymentMethodId,
     CurrentDefinitionDto? PaymentMethod,
+    string? PaymentMethodName,
     int? PaymentTermId,
     CurrentDefinitionDto? PaymentTerm,
+    string? PaymentTermName,
     string? TaxNumber,
     string? TaxOffice,
     string? Phone1,
@@ -223,6 +256,7 @@ public sealed record CurrentAccountDto(
     string? Email,
     string? Address,
     string? Country,
+    int? CountryId,
     string? City,
     string? District,
     string? ResponsibleName,

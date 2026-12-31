@@ -10,6 +10,7 @@ public static class FixedAssetDefinitionKinds
     public const string Section = "section";
     public const string UsagePlace = "usage-place";
     public const string Operation = "operation";
+    public const string Project = "project";
 
     public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -19,6 +20,7 @@ public static class FixedAssetDefinitionKinds
         [Section] = "Kısım",
         [UsagePlace] = "Sarf Yeri",
         [Operation] = "İşletme",
+        [Project] = "Proje",
     };
 }
 
@@ -35,8 +37,16 @@ public sealed class FixedAssetDefinition
     [Required, MaxLength(150)]
     public string Name { get; set; } = string.Empty;
 
+    public int? ProjectId { get; set; }
+    public FixedAssetDefinition? Project { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
-public sealed record SaveFixedAssetDefinitionRequest(string? Kind, string? Code, string? Name, bool IsActive);
+public sealed record SaveFixedAssetDefinitionRequest(
+    string? Kind,
+    string? Code,
+    string? Name,
+    bool IsActive,
+    int? ProjectId = null);

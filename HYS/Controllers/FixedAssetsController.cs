@@ -24,6 +24,7 @@ public sealed class FixedAssetsController : ControllerBase
             .Include(asset => asset.SectionDefinition)
             .Include(asset => asset.UsagePlaceDefinition)
             .Include(asset => asset.OperationDefinition)
+            .Include(asset => asset.ProjectDefinition)
             .OrderBy(asset => asset.Code)
             .ToListAsync(cancellationToken);
         var activeCustodies = await _db.AssetCustodies
@@ -40,6 +41,7 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.Id,
                 asset.Code,
                 asset.Name,
+                CategoryId = asset.TypeDefinitionId,
                 asset.Category,
                 asset.StatusDefinitionId,
                 StatusCode = asset.StatusDefinition?.Code,
@@ -59,6 +61,9 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.OperationDefinitionId,
                 OperationCode = asset.OperationDefinition?.Code,
                 OperationName = asset.OperationDefinition?.Name,
+                asset.ProjectDefinitionId,
+                ProjectCode = asset.ProjectDefinition?.Code,
+                ProjectName = asset.ProjectDefinition?.Name,
                 asset.ParentAssetCode,
                 asset.Address,
                 asset.ExpenseCenter,
@@ -76,14 +81,19 @@ public sealed class FixedAssetsController : ControllerBase
                 asset.IsRentalAsset,
                 asset.IsMainAsset,
                 asset.Brand,
+                asset.BrandId,
                 asset.Model,
+                asset.ModelId,
                 asset.SerialNumber,
                 asset.PlateNumber,
+                asset.DoorNumber,
                 asset.CurrentId,
+                OwnerId = asset.CurrentId,
                 OwnerName = asset.OwnerCurrent?.Name ?? asset.OwnerName,
                 asset.ChassisNumber,
                 asset.EngineNumber,
                 asset.Color,
+                asset.ColorId,
                 asset.ResponsibleName,
                 asset.ResponsiblePhone,
                 asset.RequiresMaintenance,
@@ -144,6 +154,7 @@ public sealed class FixedAssetsController : ControllerBase
         asset.SectionDefinitionId = updated.SectionDefinitionId;
         asset.UsagePlaceDefinitionId = updated.UsagePlaceDefinitionId;
         asset.OperationDefinitionId = updated.OperationDefinitionId;
+        asset.ProjectDefinitionId = updated.ProjectDefinitionId;
         asset.ParentAssetCode = Clean(updated.ParentAssetCode);
         asset.Address = Clean(updated.Address);
         asset.ExpenseCenter = Clean(updated.ExpenseCenter);
@@ -165,10 +176,14 @@ public sealed class FixedAssetsController : ControllerBase
         asset.SerialNumber = Clean(updated.SerialNumber);
         asset.CurrentId = updated.CurrentId;
         asset.PlateNumber = Clean(updated.PlateNumber);
+        asset.DoorNumber = Clean(updated.DoorNumber);
         asset.OwnerName = Clean(updated.OwnerName);
         asset.ChassisNumber = Clean(updated.ChassisNumber);
         asset.EngineNumber = Clean(updated.EngineNumber);
         asset.Color = Clean(updated.Color);
+        asset.BrandId = updated.BrandId;
+        asset.ModelId = updated.ModelId;
+        asset.ColorId = updated.ColorId;
         asset.ResponsibleName = Clean(updated.ResponsibleName);
         asset.ResponsiblePhone = Clean(updated.ResponsiblePhone);
         asset.RequiresMaintenance = updated.RequiresMaintenance;
@@ -191,6 +206,7 @@ public sealed class FixedAssetsController : ControllerBase
         asset.DowntimeCurrencyCode = Clean(asset.DowntimeCurrencyCode);
         asset.PurchaseCurrencyCode = Clean(asset.PurchaseCurrencyCode);
         asset.PlateNumber = Clean(asset.PlateNumber);
+        asset.DoorNumber = Clean(asset.DoorNumber);
         asset.OwnerName = Clean(asset.OwnerName);
         asset.ChassisNumber = Clean(asset.ChassisNumber);
         asset.EngineNumber = Clean(asset.EngineNumber);
@@ -207,6 +223,8 @@ public sealed class FixedAssetsController : ControllerBase
         if (string.IsNullOrWhiteSpace(asset.Category)) return "Kategori zorunludur.";
         if (asset.PurchaseCost < 0 || asset.MinuteProductionCost < 0 || asset.MaintenanceCost < 0 || asset.DowntimeCost < 0 || asset.MaintenanceScore < 0)
             return "Varlık maliyetleri ve bakım puanı negatif olamaz.";
+        if (asset.BrandId is <= 0 || asset.ModelId is <= 0 || asset.ColorId is <= 0)
+            return "Marka, model ve renk kimlikleri sıfırdan büyük olmalıdır.";
         if (await _db.FixedAssets.AnyAsync(item => item.Code == asset.Code.Trim() && item.Id != excludedId, cancellationToken))
             return "Bu demirbaş kodu zaten kullanılıyor.";
         var definitions = new[]
@@ -226,6 +244,13 @@ public sealed class FixedAssetsController : ControllerBase
                     cancellationToken))
                 return $"Seçilen {definition.Label.ToLowerInvariant()} aktif değil veya bulunamadı.";
         }
+        if (asset.ProjectDefinitionId is not null &&
+            !await _db.FixedAssetDefinitions.AnyAsync(
+                item => item.Id == asset.ProjectDefinitionId &&
+                    item.Kind == FixedAssetDefinitionKinds.Project &&
+                    item.IsActive,
+                cancellationToken))
+            return "Seçilen proje aktif değil veya bulunamadı.";
         if (asset.CurrentId is not null &&
             !await _db.CurrentAccounts.AnyAsync(
                 current => current.Id == asset.CurrentId && current.IsActive,

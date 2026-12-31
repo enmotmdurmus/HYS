@@ -254,8 +254,9 @@
     "summary": "Varlık kartlarını, cari hesabını, bakım ve maliyet bilgilerini, güncel zimmet durumunu yönetin.",
     "steps": [
       "Varlık Yönetimi → Varlık Listesi ekranını açın.",
-      "Ekle ile kart oluşturun. Varlık kodu, tanım ve durum/tür/grup/kısım/sarf yeri/işletme seçimleri zorunludur; kod tekil olmalıdır.",
-      "Cari Hesap Kartı alanından varlığın bağlı olduğu cariyi seçebilirsiniz.",
+      "Ekle ile kart oluşturun. Varlık kodu, tanım ve durum/tür/grup/kısım/sarf yeri/işletme seçimleri zorunludur; proje seçimi isteğe bağlıdır ve kod tekil olmalıdır.",
+      "Kapı No, Araç Sahibi/Sahip ID, Kategori, Marka/MarkaID, Model/ModelID, Renk/RenkID, Şase No, Motor No, Sorumlu ve Telefon alanları kartta bulunur.",
+      "Araç Sahibi alanından varlığın bağlı olduğu cariyi seçebilirsiniz.",
       "Bakım gerektiren varlıkları ilgili kutuyla işaretleyin; yalnızca bu varlıklar İş Emri seçiminde görünür. Cari sahibi seçmek için Cari görüntüleme izni gerekir.",
       "Başlığa tıklayarak sıralayın, Shift+tıklama ile ek sıralama ölçütü ekleyin. Başlığı sürükleyerek sütun sırasını ve gruplanacak alanı değiştirebilirsiniz.",
       "Zimmet Durumu ve Zimmetli Kişi sütunları, her demirbaşın güncel teslim bilgisini gösterir.",
@@ -308,10 +309,11 @@
     "title": "Varlık Kısmı Tanımları",
     "screenId": "fixed-asset-section-definitions",
     "keywords": ["varlık kısmı", "varlık kısımları", "kısım tanımları"],
-    "summary": "Varlık kartlarında kullanılacak kısımları yönetin.",
+    "summary": "Varlık kartlarında kullanılacak kısımları ve bağlı oldukları projeleri yönetin.",
     "steps": [
       "Varlık Yönetimi → Tanımlar → Varlık Kısmı ekranını açın.",
-      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; Proje alanından Proje Listesi'ndeki etkin projeyi seçebilirsiniz.",
+      "Mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın. Bağlı proje listede de gösterilir.",
       "Varlık Listesi kartında seçilebilmesi için kullanılacak kısım tanımını aktif tutun."
     ]
   },
@@ -331,14 +333,27 @@
   {
     "id": "fixed-asset-operation-definitions",
     "category": "Varlık yönetimi",
-    "title": "Varlık İşletmesi Tanımları",
+    "title": "İşletme Listesi",
     "screenId": "fixed-asset-operation-definitions",
     "keywords": ["varlık işletmesi", "işletme", "işletme tanımları"],
     "summary": "Varlık kartlarında kullanılacak işletmeleri yönetin.",
     "steps": [
-      "Varlık Yönetimi → Tanımlar → Varlık İşletmesi ekranını açın.",
+      "Varlık Yönetimi → Tanımlar → İşletme Listesi ekranını açın.",
       "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
       "Varlık Listesi kartında seçilebilmesi için kullanılacak işletme tanımını aktif tutun."
+    ]
+  },
+  {
+    "id": "fixed-asset-project-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Proje Listesi",
+    "screenId": "fixed-asset-project-definitions",
+    "keywords": ["varlık projeleri", "proje tanımları", "proje listesi"],
+    "summary": "Varlık kartlarında ilişkilendirilebilecek proje kayıtlarını yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Proje Listesi ekranını açın.",
+      "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
+      "Varlık Listesi kartında proje seçimi isteğe bağlıdır ve yalnızca aktif proje tanımları seçilebilir."
     ]
   },
   {
@@ -347,10 +362,11 @@
     "title": "Cari Kartları",
     "screenId": "currents",
     "keywords": ["cari", "müşteri", "tedarikçi", "vergi no", "cari kartı"],
-    "summary": "Cari kartlarında iletişim, adres, vergi, kategori/tip ve ödeme bilgilerini yönetin.",
+    "summary": "Cari kartlarında istenen ID, kod, tanım, yetki tipi, iletişim, adres, ülke, aracı, vergi ve ödeme alanlarını yönetin.",
     "steps": [
       "Finans Yönetimi → Cari Kartları ekranından yeni cari oluşturun veya mevcut kaydı düzenleyin.",
-      "Cari kodu ve adı zorunludur. Tip, kategori, ödeme şekli ve vadesi seçimleri Cari Tanımları listesindeki etkin kayıtlardan gelir.",
+      "ID sistem tarafından oluşturulur. KODU ve TANIMI zorunludur; Cari Tip, Yetki Tip, Ödeme Şekli Kodu ve Ödeme Vadesi Kodu seçimleri Cari Tanımları listesindeki etkin kayıtlardan gelir.",
+      "ÜlkeID alanına ülke kimliğini girin. Ödeme şekli ve vadesi adları seçilen kodların tanımlarından otomatik gösterilir.",
       "Cariyi kullanım dışı bırakmak için pasif duruma alın; bağlı varlıkların sahibi olarak kalabilir."
     ]
   },

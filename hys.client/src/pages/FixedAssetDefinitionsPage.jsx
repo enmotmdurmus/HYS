@@ -5,7 +5,7 @@ import ListToolbarCount from '../components/ListToolbarCount';
 import { FIXED_ASSET_DEFINITION_SCREENS } from '../data/menuRegistry';
 
 const API_URL = 'https://localhost:7027/api/fixed-asset-definitions';
-const EMPTY_FORM = { code: '', name: '', isActive: true };
+const EMPTY_FORM = { code: '', name: '', isActive: true, projectId: '' };
 const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
 const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
 
@@ -43,7 +43,11 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
         [definitions, kind]
     );
     const selected = rows.find((definition) => definition.id === selectedId) || null;
-    const activeLabel = FIXED_ASSET_DEFINITION_SCREENS.find((definitionKind) => definitionKind.kind === kind)?.label || 'Varlık Tanımı';
+    const definitionScreen = FIXED_ASSET_DEFINITION_SCREENS.find((definitionKind) => definitionKind.kind === kind);
+    const activeLabel = definitionScreen?.definitionLabel || definitionScreen?.label || 'Varlık Tanımı';
+    const pageTitle = ['operation', 'project'].includes(kind) ? definitionScreen?.label : `${activeLabel} Tanımları`;
+    const showProjectColumn = kind === 'section';
+    const projectOptions = definitions.filter((definition) => definition.kind === 'project' && definition.isActive);
 
     const openNew = () => {
         setEditingId(null);
@@ -55,7 +59,12 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
 
     const openEdit = (definition) => {
         setEditingId(definition.id);
-        setForm({ code: definition.code, name: definition.name, isActive: definition.isActive });
+        setForm({
+            code: definition.code,
+            name: definition.name,
+            isActive: definition.isActive,
+            projectId: definition.projectId ? String(definition.projectId) : '',
+        });
         setError('');
         setMessage('');
         setEditorOpen(true);
@@ -70,7 +79,11 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
             const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
                 method: editingId ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...form, kind }),
+                body: JSON.stringify({
+                    ...form,
+                    kind,
+                    projectId: showProjectColumn && form.projectId ? Number(form.projectId) : null,
+                }),
             });
             if (!response.ok) throw new Error(await readApiError(response, 'Varlık tanımı kaydedilemedi.'));
             setEditorOpen(false);
@@ -86,7 +99,7 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
     return (
         <div style={{ padding: '24px 32px', backgroundColor: '#fff', minHeight: 'calc(100vh - 58px)', color: '#1e293b' }}>
             <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', borderBottom: '2px solid #e2e8f0', paddingBottom: '12px', marginBottom: '14px' }}>
-                <h2 style={{ margin: 0, fontSize: '20px' }}>{activeLabel} Tanımları</h2>
+                <h2 style={{ margin: 0, fontSize: '20px' }}>{pageTitle}</h2>
                 <ListToolbarCount>Tanım sayısı: <strong>{rows.length}</strong></ListToolbarCount>
             </header>
             {error && !editorOpen && <div role="alert" style={{ marginBottom: '12px', padding: '12px', borderRadius: '6px', background: '#fee2e2', color: '#991b1b' }}>{error}</div>}
@@ -102,12 +115,13 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                             <th style={{ padding: '10px' }}>ID</th>
                             <th style={{ padding: '10px' }}>Kod</th>
                             <th style={{ padding: '10px' }}>Tanım</th>
+                            {showProjectColumn && <th style={{ padding: '10px' }}>Proje</th>}
                             <th style={{ padding: '10px' }}>Durum</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {loading ? <tr><td colSpan="4" style={{ padding: '20px' }}>Varlık tanımları yükleniyor…</td></tr> : rows.length === 0 ? (
-                            <tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>{activeLabel} listesinde kayıt yok.</td></tr>
+                        {loading ? <tr><td colSpan={showProjectColumn ? 5 : 4} style={{ padding: '20px' }}>Varlık tanımları yükleniyor…</td></tr> : rows.length === 0 ? (
+                            <tr><td colSpan={showProjectColumn ? 5 : 4} style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>{activeLabel} listesinde kayıt yok.</td></tr>
                         ) : rows.map((definition) => (
                             <tr
                                 key={definition.id}
@@ -118,6 +132,7 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                                 <td style={{ padding: '9px 10px' }}>{definition.id}</td>
                                 <td style={{ padding: '9px 10px' }}>{definition.code}</td>
                                 <td style={{ padding: '9px 10px' }}>{definition.name}</td>
+                                {showProjectColumn && <td style={{ padding: '9px 10px' }}>{definition.project?.name || '-'}</td>}
                                 <td style={{ padding: '9px 10px', color: definition.isActive ? '#166534' : '#991b1b' }}>{definition.isActive ? 'Aktif' : 'Pasif'}</td>
                             </tr>
                         ))}
@@ -130,6 +145,15 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                         <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>{editingId ? `${activeLabel} tanımını düzenle` : `Yeni ${activeLabel}`}</h2>
                         <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Kod<input required maxLength={40} value={form.code} onChange={(event) => setForm((current) => ({ ...current, code: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
                         <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>Tanım<input required maxLength={150} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} /></label>
+                        {showProjectColumn && (
+                            <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>
+                                Proje
+                                <select value={form.projectId} onChange={(event) => setForm((current) => ({ ...current, projectId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                                    <option value="">Proje seçilmedi</option>
+                                    {projectOptions.map((project) => <option key={project.id} value={project.id}>{project.code} - {project.name}</option>)}
+                                </select>
+                            </label>
+                        )}
                         <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Aktif</label>
                         {error && <div role="alert" style={{ marginBottom: '12px', color: '#b91c1c', fontSize: '13px' }}>{error}</div>}
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>

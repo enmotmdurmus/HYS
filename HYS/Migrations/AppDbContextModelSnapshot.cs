@@ -406,44 +406,57 @@ namespace HYS.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Address")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("ADRES");
 
                     b.Property<int?>("CategoryId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("KATEGORI");
 
                     b.Property<string>("City")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SEHIR");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("KODU");
 
                     b.Property<string>("Country")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ULKE");
+
+                    b.Property<int?>("CountryId")
+                        .HasColumnType("int")
+                        .HasColumnName("ULKEID");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("District")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ILCE");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
-                        .HasColumnType("nvarchar(254)");
+                        .HasColumnType("nvarchar(254)")
+                        .HasColumnName("MAIL");
 
                     b.Property<string>("FaxNumber")
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("FAXNO");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -451,40 +464,60 @@ namespace HYS.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("TANIMI");
 
                     b.Property<int?>("PaymentMethodId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("ODEMESEKLIID");
+
+                    b.Property<string>("PaymentMethodName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("ODEMESEKLI");
 
                     b.Property<int?>("PaymentTermId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("ODEMEVADESIID");
+
+                    b.Property<string>("PaymentTermName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("ODEMEVADESI");
 
                     b.Property<string>("Phone1")
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("TELEFON1");
 
                     b.Property<string>("Phone2")
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("TELEFON2");
 
                     b.Property<string>("ResponsibleName")
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("ARACI");
 
                     b.Property<string>("Section")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("KISIM");
 
                     b.Property<string>("TaxNumber")
                         .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("VERGINO");
 
                     b.Property<string>("TaxOffice")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("VERGIDAIRESI");
 
                     b.Property<int?>("TypeId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("TIP");
 
                     b.HasKey("Id");
 
@@ -935,7 +968,8 @@ namespace HYS.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
@@ -949,34 +983,53 @@ namespace HYS.Migrations
 
                     b.Property<string>("Brand")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("MARKA");
+
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("int")
+                        .HasColumnName("MARKAID");
 
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .HasColumnType("nvarchar(80)")
+                        .HasColumnName("KATEGORI");
 
                     b.Property<string>("ChassisNumber")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SASENO");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("KODU");
 
                     b.Property<string>("Color")
                         .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .HasColumnType("nvarchar(80)")
+                        .HasColumnName("RENK");
+
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("int")
+                        .HasColumnName("RENKID");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("CurrentId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("SAHIPID");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DoorNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("KAPINO");
 
                     b.Property<decimal?>("DowntimeCost")
                         .HasColumnType("decimal(18,2)");
@@ -987,7 +1040,8 @@ namespace HYS.Migrations
 
                     b.Property<string>("EngineNumber")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("MOTORNO");
 
                     b.Property<string>("ExpenseCenter")
                         .HasMaxLength(100)
@@ -1030,19 +1084,26 @@ namespace HYS.Migrations
 
                     b.Property<string>("Model")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("MODEL");
+
+                    b.Property<int?>("ModelId")
+                        .HasColumnType("int")
+                        .HasColumnName("MODELID");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("TANIMI");
 
                     b.Property<int?>("OperationDefinitionId")
                         .HasColumnType("int");
 
                     b.Property<string>("OwnerName")
                         .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("SAHIP");
 
                     b.Property<string>("ParentAssetCode")
                         .HasMaxLength(40)
@@ -1051,6 +1112,9 @@ namespace HYS.Migrations
                     b.Property<string>("PlateNumber")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("ProjectDefinitionId")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("PurchaseCost")
                         .HasColumnType("decimal(18,2)");
@@ -1067,11 +1131,13 @@ namespace HYS.Migrations
 
                     b.Property<string>("ResponsibleName")
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SORUMLU");
 
                     b.Property<string>("ResponsiblePhone")
                         .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("TELEFON");
 
                     b.Property<int?>("SectionDefinitionId")
                         .HasColumnType("int");
@@ -1084,7 +1150,8 @@ namespace HYS.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("TypeDefinitionId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("KATEGORIID");
 
                     b.Property<int?>("UsagePlaceDefinitionId")
                         .HasColumnType("int");
@@ -1099,6 +1166,8 @@ namespace HYS.Migrations
                     b.HasIndex("GroupDefinitionId");
 
                     b.HasIndex("OperationDefinitionId");
+
+                    b.HasIndex("ProjectDefinitionId");
 
                     b.HasIndex("SectionDefinitionId");
 
@@ -1140,7 +1209,12 @@ namespace HYS.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("Kind", "Code")
                         .IsUnique();
@@ -2566,6 +2640,11 @@ namespace HYS.Migrations
                         .HasForeignKey("OperationDefinitionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "ProjectDefinition")
+                        .WithMany()
+                        .HasForeignKey("ProjectDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HYS.Models.FixedAssetDefinition", "SectionDefinition")
                         .WithMany()
                         .HasForeignKey("SectionDefinitionId")
@@ -2592,6 +2671,8 @@ namespace HYS.Migrations
 
                     b.Navigation("OwnerCurrent");
 
+                    b.Navigation("ProjectDefinition");
+
                     b.Navigation("SectionDefinition");
 
                     b.Navigation("StatusDefinition");
@@ -2599,6 +2680,16 @@ namespace HYS.Migrations
                     b.Navigation("TypeDefinition");
 
                     b.Navigation("UsagePlaceDefinition");
+                });
+
+            modelBuilder.Entity("HYS.Models.FixedAssetDefinition", b =>
+                {
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("HYS.Models.Item", b =>

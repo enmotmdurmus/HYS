@@ -9,12 +9,13 @@ test('Asset cards expose the screenshot fields and use definition catalogs', () 
 
     for (const label of [
         'Varlık Kodu',
-        'Varlık Tanımı',
+        'KODU',
+        'TANIMI',
         'Varlık Durumu',
         'Varlık Türü',
         'Sarf Yeri',
         'Bağlı Olduğu Varlık Kodu',
-        'Cari Hesap Kartı',
+        'Araç Sahibi',
         'Gider Merkezi',
         'Barkod Kodu',
         'Kayıt Kullanımda',
@@ -29,12 +30,79 @@ test('Each asset definition screen uses the standard fields without internal tab
     const source = readSource('./FixedAssetDefinitionsPage.jsx');
 
     assert.match(source, /function FixedAssetDefinitionsPage\(\{ kind =/);
-    assert.match(source, /<h2[^>]*>\{activeLabel\} Tanımları<\/h2>/);
+    assert.match(source, /<h2[^>]*>\{pageTitle\}<\/h2>/);
     assert.match(source, /<th[^>]*>Kod<\/th>/);
     assert.match(source, /<th[^>]*>Tanım<\/th>/);
     assert.match(source, /<th[^>]*>Durum<\/th>/);
     assert.doesNotMatch(source, /role="tablist"/);
-    assert.match(source, /JSON\.stringify\(\{ \.\.\.form, kind \}\)/);
+    assert.match(source, /body: JSON\.stringify\(\{/);
+    assert.match(source, /kind,\s+projectId:/);
+    assert.match(source, /const showProjectColumn = kind === 'section'/);
+    assert.match(source, /definition\.kind === 'project' && definition\.isActive/);
+    assert.match(source, /Proje seçilmedi/);
+});
+
+test('Current cards expose the requested fields and submit country IDs as numbers', () => {
+    const source = readSource('./CurrentsPage.jsx');
+
+    for (const label of [
+        'ID',
+        'KODU',
+        'TANIMI',
+        'Cari Tip',
+        'Telefon No',
+        'Telefon No2',
+        'Fax',
+        'Mail Adresi',
+        'İlçe',
+        'Şehir',
+        'ÜlkeID',
+        'Ülke',
+        'Ödeme Şekli Kodu',
+        'Ödeme Şekli',
+        'Ödeme Vadesi Kodu',
+        'Ödeme Vadesi',
+        'Aracı',
+        'Vergi No',
+        'Vergi Dairesi',
+        'Adres',
+        'Yetki Tip',
+        'Kısım',
+    ]) {
+        assert.ok(source.includes(label), `${label} should be available on current cards`);
+    }
+    assert.match(source, /countryId: form\.countryId \? Number\(form\.countryId\) : null/);
+});
+
+test('Fixed asset cards expose the requested legacy fields and ID/name pairs', () => {
+    const source = readSource('./FixedAssetsPage.jsx');
+
+    for (const label of [
+        'ID',
+        'KODU',
+        'TANIMI',
+        'Kapı No',
+        'Araç Sahibi',
+        'Sahip ID',
+        'Şase No',
+        'Motor No',
+        'Proje',
+        'KategoriID',
+        'Kategori',
+        'MarkaID',
+        'Marka',
+        'ModelID',
+        'Model',
+        'RenkID',
+        'Renk',
+        'Sorumlu',
+        'Telefon',
+    ]) {
+        assert.ok(source.includes(label), `${label} should be available on fixed asset cards`);
+    }
+    assert.match(source, /brandId: form\.brandId \? Number\(form\.brandId\) : null/);
+    assert.match(source, /modelId: form\.modelId \? Number\(form\.modelId\) : null/);
+    assert.match(source, /colorId: form\.colorId \? Number\(form\.colorId\) : null/);
 });
 
 test('Custody workflows select personnel, transfer between people, and return to a location', () => {

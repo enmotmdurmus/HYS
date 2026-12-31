@@ -21,8 +21,14 @@ public sealed class CurrentAccount
     public int? PaymentMethodId { get; set; }
     public CurrentDefinition? PaymentMethod { get; set; }
 
+    [MaxLength(150)]
+    public string? PaymentMethodName { get; set; }
+
     public int? PaymentTermId { get; set; }
     public CurrentDefinition? PaymentTerm { get; set; }
+
+    [MaxLength(150)]
+    public string? PaymentTermName { get; set; }
 
     [MaxLength(30)]
     public string? TaxNumber { get; set; }
@@ -47,6 +53,8 @@ public sealed class CurrentAccount
 
     [MaxLength(100)]
     public string? Country { get; set; }
+
+    public int? CountryId { get; set; }
 
     [MaxLength(100)]
     public string? City { get; set; }

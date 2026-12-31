@@ -13,6 +13,7 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
     public async Task<ActionResult<IEnumerable<FixedAssetDefinition>>> GetAll(CancellationToken cancellationToken) =>
         await db.FixedAssetDefinitions
             .AsNoTracking()
+            .Include(definition => definition.Project)
             .OrderBy(definition => definition.Kind)
             .ThenBy(definition => definition.Code)
             .ToListAsync(cancellationToken);
@@ -24,6 +25,8 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
     {
         var (kind, code, name, error) = Validate(request);
         if (error is not null) return BadRequest(error);
+        error = await ValidateProjectAssociationAsync(kind!, request.ProjectId, cancellationToken);
+        if (error is not null) return BadRequest(error);
         if (await db.FixedAssetDefinitions.AnyAsync(
                 definition => definition.Kind == kind && definition.Code == code,
                 cancellationToken))
@@ -34,6 +37,7 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
             Kind = kind!,
             Code = code!,
             Name = name!,
+            ProjectId = request.ProjectId,
             IsActive = request.IsActive,
         };
         db.FixedAssetDefinitions.Add(definition);
@@ -53,6 +57,8 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         var (kind, code, name, error) = Validate(request);
         if (error is not null) return BadRequest(error);
         if (kind != definition.Kind) return BadRequest("Tanım türü değiştirilemez.");
+        error = await ValidateProjectAssociationAsync(kind!, request.ProjectId, cancellationToken);
+        if (error is not null) return BadRequest(error);
         if (await db.FixedAssetDefinitions.AnyAsync(
                 item => item.Kind == kind && item.Code == code && item.Id != id,
                 cancellationToken))
@@ -60,6 +66,7 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
 
         definition.Code = code!;
         definition.Name = name!;
+        definition.ProjectId = request.ProjectId;
         definition.IsActive = request.IsActive;
         await db.SaveChangesAsync(cancellationToken);
         return Ok(definition);
@@ -78,5 +85,22 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         if (string.IsNullOrWhiteSpace(name)) return (null, null, null, "Tanım zorunludur.");
         if (name.Length > 150) return (null, null, null, "Tanım en fazla 150 karakter olabilir.");
         return (kind, code, name, null);
+    }
+
+    private async Task<string?> ValidateProjectAssociationAsync(
+        string kind,
+        int? projectId,
+        CancellationToken cancellationToken)
+    {
+        if (kind != FixedAssetDefinitionKinds.Section && projectId is not null)
+            return "Yalnızca kısım tanımlarına proje bağlanabilir.";
+        if (projectId is not null &&
+            !await db.FixedAssetDefinitions.AnyAsync(
+                definition => definition.Id == projectId &&
+                    definition.Kind == FixedAssetDefinitionKinds.Project &&
+                    definition.IsActive,
+                cancellationToken))
+            return "Seçilen proje aktif değil veya bulunamadı.";
+        return null;
     }
 }

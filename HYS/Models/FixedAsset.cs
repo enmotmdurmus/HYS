@@ -34,6 +34,9 @@ public sealed class FixedAsset
     public int? OperationDefinitionId { get; set; }
     public FixedAssetDefinition? OperationDefinition { get; set; }
 
+    public int? ProjectDefinitionId { get; set; }
+    public FixedAssetDefinition? ProjectDefinition { get; set; }
+
     [MaxLength(40)]
     public string? ParentAssetCode { get; set; }
 
@@ -78,14 +81,21 @@ public sealed class FixedAsset
     [MaxLength(100)]
     public string? Brand { get; set; }
 
+    public int? BrandId { get; set; }
+
     [MaxLength(100)]
     public string? Model { get; set; }
+
+    public int? ModelId { get; set; }
 
     [MaxLength(100)]
     public string? SerialNumber { get; set; }
 
     [MaxLength(50)]
     public string? PlateNumber { get; set; }
+
+    [MaxLength(50)]
+    public string? DoorNumber { get; set; }
 
     [MaxLength(150)]
     public string? OwnerName { get; set; }
@@ -101,6 +111,8 @@ public sealed class FixedAsset
 
     [MaxLength(80)]
     public string? Color { get; set; }
+
+    public int? ColorId { get; set; }
 
     [MaxLength(100)]
     public string? ResponsibleName { get; set; }

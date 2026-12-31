@@ -26,29 +26,46 @@ const ASSET_DEFINITION_FIELDS = [
     { key: 'sectionDefinitionId', kind: 'section', label: 'Kısım' },
     { key: 'usagePlaceDefinitionId', kind: 'usage-place', label: 'Sarf Yeri' },
     { key: 'operationDefinitionId', kind: 'operation', label: 'İşletme' },
+    { key: 'projectDefinitionId', kind: 'project', label: 'Proje', required: false },
 ];
-const KEYS = ['id', 'code', 'name', 'statusName', 'typeName', 'groupName', 'sectionName', 'usagePlaceName', 'operationName', 'parentAssetCode', 'ownerName', 'address', 'brand', 'model', 'expenseCenter', 'serialNumber', 'barcodeCode', 'maintenanceScore', 'purchaseDate', 'purchaseCost', 'minuteProductionCost', 'maintenanceCost', 'downtimeCost', 'isLine', 'isCirculatingAsset', 'isRentalAsset', 'isMainAsset', 'plateNumber', 'chassisNumber', 'engineNumber', 'color', 'responsibleName', 'responsiblePhone', 'requiresMaintenance', 'custodyStatus', 'currentRecipientName', 'currentDepartment', 'isActive'];
+const KEYS = [
+    'id', 'code', 'name', 'categoryId', 'category', 'statusName', 'typeName', 'groupName', 'sectionName',
+    'usagePlaceName', 'operationName', 'projectName', 'parentAssetCode', 'ownerName', 'ownerId', 'address', 'brandId',
+    'brand', 'modelId', 'model', 'expenseCenter', 'serialNumber', 'barcodeCode', 'maintenanceScore',
+    'purchaseDate', 'purchaseCost', 'minuteProductionCost', 'maintenanceCost', 'downtimeCost', 'isLine',
+    'isCirculatingAsset', 'isRentalAsset', 'isMainAsset', 'doorNumber', 'plateNumber', 'chassisNumber',
+    'engineNumber', 'colorId', 'color', 'responsibleName', 'responsiblePhone', 'requiresMaintenance',
+    'custodyStatus', 'currentRecipientName', 'currentDepartment', 'isActive',
+];
 const COLUMNS = [
     { key: 'id', label: 'ID', value: 'id' },
-    { key: 'code', label: 'Varlık Kodu', value: 'code' },
-    { key: 'name', label: 'Varlık Tanımı', value: 'name' },
+    { key: 'code', label: 'KODU', value: 'code' },
+    { key: 'name', label: 'TANIMI', value: 'name' },
+    { key: 'categoryId', label: 'KategoriID', value: 'categoryId' },
+    { key: 'category', label: 'Kategori', value: (row) => row.category || '-' },
     { key: 'statusName', label: 'Varlık Durumu', value: (row) => row.statusName || '-' },
     { key: 'typeName', label: 'Varlık Türü', value: (row) => row.typeName || '-' },
     { key: 'groupName', label: 'Grup', value: (row) => row.groupName || '-' },
     { key: 'sectionName', label: 'Kısım', value: (row) => row.sectionName || '-' },
     { key: 'usagePlaceName', label: 'Sarf Yeri', value: (row) => row.usagePlaceName || '-' },
     { key: 'operationName', label: 'İşletme', value: (row) => row.operationName || '-' },
+    { key: 'projectName', label: 'Proje', value: (row) => row.projectName || '-' },
     { key: 'parentAssetCode', label: 'Bağlı Olduğu Varlık Kodu', value: (row) => row.parentAssetCode || '-' },
     { key: 'address', label: 'Adres', value: (row) => row.address || '-' },
+    { key: 'brandId', label: 'MarkaID', value: (row) => row.brandId ?? '-' },
     { key: 'brand', label: 'Marka', value: (row) => row.brand || '-' },
+    { key: 'modelId', label: 'ModelID', value: (row) => row.modelId ?? '-' },
     { key: 'model', label: 'Model', value: (row) => row.model || '-' },
     { key: 'serialNumber', label: 'Seri No', value: (row) => row.serialNumber || '-' },
     { key: 'barcodeCode', label: 'Barkod Kodu', value: (row) => row.barcodeCode || '-' },
     { key: 'expenseCenter', label: 'Gider Merkezi', value: (row) => row.expenseCenter || '-' },
-    { key: 'plateNumber', label: 'Kapı / Plaka No', value: (row) => row.plateNumber || '-' },
-    { key: 'ownerName', label: 'Cari Hesap Kartı', value: (row) => row.ownerName || '-' },
+    { key: 'doorNumber', label: 'Kapı No', value: (row) => row.doorNumber || '-' },
+    { key: 'plateNumber', label: 'Plaka No', value: (row) => row.plateNumber || '-' },
+    { key: 'ownerName', label: 'Araç Sahibi', value: (row) => row.ownerName || '-' },
+    { key: 'ownerId', label: 'Sahip ID', value: (row) => row.ownerId ?? '-' },
     { key: 'chassisNumber', label: 'Şase No', value: (row) => row.chassisNumber || '-' },
     { key: 'engineNumber', label: 'Motor No', value: (row) => row.engineNumber || '-' },
+    { key: 'colorId', label: 'RenkID', value: (row) => row.colorId ?? '-' },
     { key: 'color', label: 'Renk', value: (row) => row.color || '-' },
     { key: 'responsibleName', label: 'Sorumlu', value: (row) => row.responsibleName || '-' },
     { key: 'responsiblePhone', label: 'Telefon', value: (row) => row.responsiblePhone || '-' },
@@ -68,7 +85,7 @@ const COLUMNS = [
     { key: 'isMainAsset', label: 'Ana Varlık', value: (row) => row.isMainAsset ? 'Evet' : 'Hayır' },
     { key: 'isActive', label: 'Aktif', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
 ];
-const EMPTY = { code: '', name: '', category: 'Genel', statusDefinitionId: '', typeDefinitionId: '', groupDefinitionId: '', sectionDefinitionId: '', usagePlaceDefinitionId: '', operationDefinitionId: '', parentAssetCode: '', address: '', expenseCenter: '', barcodeCode: '', maintenanceScore: '', purchaseCost: '', purchaseCurrencyCode: 'TL', minuteProductionCost: '', minuteProductionCurrencyCode: 'TL', maintenanceCost: '', maintenanceCurrencyCode: 'TL', downtimeCost: '', downtimeCurrencyCode: 'TL', isLine: false, isCirculatingAsset: false, isRentalAsset: false, isMainAsset: false, brand: '', model: '', serialNumber: '', plateNumber: '', ownerName: '', currentId: '', chassisNumber: '', engineNumber: '', color: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', description: '', isActive: true };
+const EMPTY = { code: '', name: '', category: 'Genel', statusDefinitionId: '', typeDefinitionId: '', groupDefinitionId: '', sectionDefinitionId: '', usagePlaceDefinitionId: '', operationDefinitionId: '', projectDefinitionId: '', parentAssetCode: '', address: '', expenseCenter: '', barcodeCode: '', maintenanceScore: '', purchaseCost: '', purchaseCurrencyCode: 'TL', minuteProductionCost: '', minuteProductionCurrencyCode: 'TL', maintenanceCost: '', maintenanceCurrencyCode: 'TL', downtimeCost: '', downtimeCurrencyCode: 'TL', isLine: false, isCirculatingAsset: false, isRentalAsset: false, isMainAsset: false, brand: '', brandId: '', model: '', modelId: '', serialNumber: '', plateNumber: '', doorNumber: '', ownerName: '', currentId: '', chassisNumber: '', engineNumber: '', color: '', colorId: '', responsibleName: '', responsiblePhone: '', requiresMaintenance: false, purchaseDate: '', description: '', isActive: true };
 const FILTER_KEYS = Object.fromEntries(KEYS.map((key) => [key, key === 'isActive' ? 'status' : key]));
 const FILTER_HINTS = Object.fromEntries(KEYS.map((key) => [key, ['isActive'].includes(key) ? 'Aktif/Pasif' : key === 'requiresMaintenance' ? 'Gerektirir/Gerektirmez' : key === 'custodyStatus' ? 'Boşta/Zimmetli' : 'İçerir…']));
 const DEFAULT_WIDTHS = Object.fromEntries(KEYS.map((key) => [key, key === 'id' ? 65 : key === 'code' ? 145 : key === 'name' ? 200 : 145]));
@@ -180,12 +197,16 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
             ...EMPTY,
             ...asset,
             currentId: asset.currentId ? String(asset.currentId) : '',
+            brandId: asset.brandId ? String(asset.brandId) : '',
+            modelId: asset.modelId ? String(asset.modelId) : '',
+            colorId: asset.colorId ? String(asset.colorId) : '',
             statusDefinitionId: asset.statusDefinitionId ? String(asset.statusDefinitionId) : '',
             typeDefinitionId: asset.typeDefinitionId ? String(asset.typeDefinitionId) : '',
             groupDefinitionId: asset.groupDefinitionId ? String(asset.groupDefinitionId) : '',
             sectionDefinitionId: asset.sectionDefinitionId ? String(asset.sectionDefinitionId) : '',
             usagePlaceDefinitionId: asset.usagePlaceDefinitionId ? String(asset.usagePlaceDefinitionId) : '',
             operationDefinitionId: asset.operationDefinitionId ? String(asset.operationDefinitionId) : '',
+            projectDefinitionId: asset.projectDefinitionId ? String(asset.projectDefinitionId) : '',
             purchaseDate: asset.purchaseDate ? asset.purchaseDate.slice(0, 10) : '',
             purchaseCost: asset.purchaseCost ?? '',
             maintenanceScore: asset.maintenanceScore ?? '',
@@ -201,12 +222,16 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
         const body = {
             ...form,
             currentId: form.currentId ? Number(form.currentId) : null,
+            brandId: form.brandId ? Number(form.brandId) : null,
+            modelId: form.modelId ? Number(form.modelId) : null,
+            colorId: form.colorId ? Number(form.colorId) : null,
             statusDefinitionId: form.statusDefinitionId ? Number(form.statusDefinitionId) : null,
             typeDefinitionId: form.typeDefinitionId ? Number(form.typeDefinitionId) : null,
             groupDefinitionId: form.groupDefinitionId ? Number(form.groupDefinitionId) : null,
             sectionDefinitionId: form.sectionDefinitionId ? Number(form.sectionDefinitionId) : null,
             usagePlaceDefinitionId: form.usagePlaceDefinitionId ? Number(form.usagePlaceDefinitionId) : null,
             operationDefinitionId: form.operationDefinitionId ? Number(form.operationDefinitionId) : null,
+            projectDefinitionId: form.projectDefinitionId ? Number(form.projectDefinitionId) : null,
             purchaseCost: form.purchaseCost === '' ? null : Number(form.purchaseCost),
             maintenanceScore: form.maintenanceScore === '' ? null : Number(form.maintenanceScore),
             minuteProductionCost: form.minuteProductionCost === '' ? null : Number(form.minuteProductionCost),
@@ -248,17 +273,25 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     if (form.currentId && !ownerOptions.some((current) => String(current.id) === form.currentId)) {
         ownerOptions.push({ id: Number(form.currentId), code: '', name: form.ownerName || 'Pasif cari', isActive: false });
     }
-    const renderTextField = (key, label, required = false, maxLength = 200) => (
+    const renderTextField = (key, label, required = false, maxLength = 200, type = 'text') => (
         <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
             {label}{required && <span style={{ color: '#dc2626' }}> *</span>}
-            <input required={required} maxLength={maxLength} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
+            <input type={type} required={required} maxLength={type === 'text' ? maxLength : undefined} min={type === 'number' ? 1 : undefined} step={type === 'number' ? 1 : undefined} value={form[key] || ''} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
         </label>
     );
-    const renderDefinitionField = ({ key, kind, label }) => (
+    const renderDefinitionField = ({ key, kind, label, required = true }) => (
         <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
-            {label}<span style={{ color: '#dc2626' }}> *</span>
-            <select required value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
-                <option value="">Seçin</option>
+            {label}{required && <span style={{ color: '#dc2626' }}> *</span>}
+            <select required={required} value={form[key]} onChange={(event) => {
+                const value = event.target.value;
+                const definition = definitions.find((item) => item.kind === kind && String(item.id) === value);
+                setForm((current) => ({
+                    ...current,
+                    [key]: value,
+                    ...(key === 'typeDefinitionId' ? { category: definition?.name || '' } : {}),
+                }));
+            }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                <option value="">{required ? 'Seçin' : 'Seçilmedi'}</option>
                 {definitions.filter((definition) => definition.kind === kind).map((definition) => (
                     <option key={definition.id} value={definition.id} disabled={!definition.isActive}>
                         {definition.code} · {definition.name}{definition.isActive ? '' : ' (Pasif)'}
@@ -352,9 +385,15 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
                         <section style={{ display: 'grid', alignContent: 'start', gap: '11px' }}>
                             <h3 style={{ margin: '0 0 2px', fontSize: '15px' }}>Genel Bilgiler</h3>
-                            {renderTextField('code', 'Varlık Kodu', true, 40)}
-                            {renderTextField('name', 'Varlık Tanımı', true, 150)}
+                            {renderTextField('code', 'KODU', true, 40)}
+                            {renderTextField('name', 'TANIMI', true, 150)}
                             {ASSET_DEFINITION_FIELDS.map(renderDefinitionField)}
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>KategoriID
+                                <input readOnly value={form.typeDefinitionId || ''} style={{ ...INPUT_STYLE, marginTop: '5px', background: '#f8fafc', fontWeight: 400 }} />
+                            </label>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Kategori
+                                <input readOnly value={form.category || ''} style={{ ...INPUT_STYLE, marginTop: '5px', background: '#f8fafc', fontWeight: 400 }} />
+                            </label>
                             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Bakım Puanı
                                 <input type="number" min="0" step="0.01" value={form.maintenanceScore} onChange={(event) => setForm((current) => ({ ...current, maintenanceScore: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }} />
                             </label>
@@ -378,7 +417,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                             <h3 style={{ margin: '0 0 2px', fontSize: '15px' }}>Diğer Bilgiler</h3>
                             {renderTextField('parentAssetCode', 'Bağlı Olduğu Varlık Kodu', false, 40)}
                             {canReadCurrents ? (
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari Hesap Kartı
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Araç Sahibi
                                     <select value={form.currentId} onChange={(event) => {
                                         const current = ownerOptions.find((item) => String(item.id) === event.target.value);
                                         setForm((previous) => ({ ...previous, currentId: event.target.value, ownerName: current?.name || '' }));
@@ -388,20 +427,27 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                                     </select>
                                 </label>
                             ) : (
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Cari Hesap Kartı
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Araç Sahibi
                                     <input maxLength={150} readOnly={!!form.currentId} value={form.ownerName || ''} onChange={(event) => setForm((current) => ({ ...current, ownerName: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400, background: form.currentId ? '#f1f5f9' : '#fff' }} />
                                     <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', fontWeight: 400, color: '#64748b' }}>Cari seçimi için Cari görüntüleme yetkisi gerekir.</span>
                                 </label>
                             )}
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>Sahip ID
+                                <input readOnly value={form.currentId || ''} style={{ ...INPUT_STYLE, marginTop: '5px', background: '#f8fafc', fontWeight: 400 }} />
+                            </label>
                             {renderTextField('address', 'Adres', false, 200)}
+                            {renderTextField('brandId', 'MarkaID', false, 10, 'number')}
                             {renderTextField('brand', 'Marka', false, 100)}
+                            {renderTextField('modelId', 'ModelID', false, 10, 'number')}
                             {renderTextField('model', 'Model', false, 100)}
                             {renderTextField('expenseCenter', 'Gider Merkezi', false, 100)}
                             {renderTextField('serialNumber', 'Seri No', false, 100)}
                             {renderTextField('barcodeCode', 'Barkod Kodu', false, 100)}
-                            {renderTextField('plateNumber', 'Kapı / Plaka No', false, 50)}
+                            {renderTextField('doorNumber', 'Kapı No', false, 50)}
+                            {renderTextField('plateNumber', 'Plaka No', false, 50)}
                             {renderTextField('chassisNumber', 'Şase No', false, 100)}
                             {renderTextField('engineNumber', 'Motor No', false, 100)}
+                            {renderTextField('colorId', 'RenkID', false, 10, 'number')}
                             {renderTextField('color', 'Renk', false, 80)}
                             {renderTextField('responsibleName', 'Sorumlu', false, 100)}
                             {renderTextField('responsiblePhone', 'Telefon', false, 40)}

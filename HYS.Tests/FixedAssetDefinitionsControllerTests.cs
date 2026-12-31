@@ -27,11 +27,15 @@ public sealed class FixedAssetDefinitionsControllerTests
         var sameCodeInAnotherList = await controller.Create(
             new SaveFixedAssetDefinitionRequest("type", "K", "Ekipman", true),
             CancellationToken.None);
+        var project = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("project", "P1", "Kampüs", true),
+            CancellationToken.None);
 
         Assert.IsInstanceOfType(created.Result, typeof(CreatedAtActionResult));
         Assert.IsInstanceOfType(duplicate.Result, typeof(ConflictObjectResult));
         Assert.IsInstanceOfType(sameCodeInAnotherList.Result, typeof(CreatedAtActionResult));
-        Assert.AreEqual(2, await db.FixedAssetDefinitions.CountAsync());
+        Assert.IsInstanceOfType(project.Result, typeof(CreatedAtActionResult));
+        Assert.AreEqual(3, await db.FixedAssetDefinitions.CountAsync());
     }
 
     [TestMethod]
@@ -53,6 +57,29 @@ public sealed class FixedAssetDefinitionsControllerTests
         Assert.AreEqual("status", (await db.FixedAssetDefinitions.SingleAsync()).Kind);
     }
 
+    [TestMethod]
+    public async Task SectionDefinitionsCanBeLinkedToActiveProjects()
+    {
+        await using var connection = await CreateDatabaseAsync();
+        await using var db = CreateContext(connection);
+        var controller = new FixedAssetDefinitionsController(db);
+        await controller.Create(
+            new SaveFixedAssetDefinitionRequest("project", "P1", "Kampüs", true),
+            CancellationToken.None);
+        var projectId = await db.FixedAssetDefinitions
+            .Where(definition => definition.Kind == "project")
+            .Select(definition => definition.Id)
+            .SingleAsync();
+
+        var result = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("section", "S1", "İdari Blok", true, projectId),
+            CancellationToken.None);
+
+        Assert.IsInstanceOfType(result.Result, typeof(CreatedAtActionResult));
+        var section = await db.FixedAssetDefinitions.SingleAsync(definition => definition.Kind == "section");
+        Assert.AreEqual(projectId, section.ProjectId);
+    }
+
     private static AppDbContext CreateContext(SqliteConnection connection) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
 
@@ -67,6 +94,7 @@ public sealed class FixedAssetDefinitionsControllerTests
                 Kind TEXT NOT NULL,
                 Code TEXT NOT NULL,
                 Name TEXT NOT NULL,
+                ProjectId INTEGER NULL,
                 IsActive INTEGER NOT NULL,
                 CreatedAtUtc TEXT NOT NULL
             );

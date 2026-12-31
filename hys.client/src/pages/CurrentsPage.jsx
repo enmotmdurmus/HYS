@@ -19,25 +19,42 @@ import EntityAttachments from '../components/EntityAttachments';
 const API_URL = 'https://localhost:7027/api/currents';
 const DEFINITIONS_URL = 'https://localhost:7027/api/current-definitions';
 const fields = [
-    { key: 'code', label: 'Cari Kodu', value: (row) => row.code },
-    { key: 'name', label: 'Cari Adı', value: (row) => row.name },
-    { key: 'typeName', label: 'Cari Tipi', value: (row) => row.type?.name || '-' },
-    { key: 'categoryName', label: 'Kategori', value: (row) => row.category?.name || '-' },
-    { key: 'phone1', label: 'Telefon', value: (row) => row.phone1 || '-' },
-    { key: 'email', label: 'E-posta', value: (row) => row.email || '-' },
-    { key: 'responsibleName', label: 'Sorumlu', value: (row) => row.responsibleName || '-' },
+    { key: 'id', label: 'ID', value: (row) => row.id },
+    { key: 'code', label: 'KODU', value: (row) => row.code },
+    { key: 'name', label: 'TANIMI', value: (row) => row.name },
+    { key: 'typeName', label: 'Cari Tip', value: (row) => row.type?.name || '-' },
+    { key: 'phone1', label: 'Telefon No', value: (row) => row.phone1 || '-' },
+    { key: 'phone2', label: 'Telefon No2', value: (row) => row.phone2 || '-' },
+    { key: 'faxNumber', label: 'Fax', value: (row) => row.faxNumber || '-' },
+    { key: 'email', label: 'Mail Adresi', value: (row) => row.email || '-' },
+    { key: 'district', label: 'İlçe', value: (row) => row.district || '-' },
+    { key: 'city', label: 'Şehir', value: (row) => row.city || '-' },
+    { key: 'countryId', label: 'ÜlkeID', value: (row) => row.countryId ?? '-' },
+    { key: 'country', label: 'Ülke', value: (row) => row.country || '-' },
+    { key: 'paymentMethodId', label: 'Ödeme Şekli Kodu', value: (row) => row.paymentMethodId ?? '-' },
+    { key: 'paymentMethodName', label: 'Ödeme Şekli', value: (row) => row.paymentMethodName || row.paymentMethod?.name || '-' },
+    { key: 'paymentTermId', label: 'Ödeme Vadesi Kodu', value: (row) => row.paymentTermId ?? '-' },
+    { key: 'paymentTermName', label: 'Ödeme Vadesi', value: (row) => row.paymentTermName || row.paymentTerm?.name || '-' },
+    { key: 'responsibleName', label: 'Aracı', value: (row) => row.responsibleName || '-' },
+    { key: 'taxNumber', label: 'Vergi No', value: (row) => row.taxNumber || '-' },
+    { key: 'taxOffice', label: 'Vergi Dairesi', value: (row) => row.taxOffice || '-' },
+    { key: 'address', label: 'Adres', value: (row) => row.address || '-' },
+    { key: 'categoryName', label: 'Yetki Tip', value: (row) => row.category?.name || '-' },
     { key: 'section', label: 'Kısım', value: (row) => row.section || '-' },
     { key: 'isActive', label: 'Aktif', value: (row) => row.isActive ? 'Aktif' : 'Pasif' },
 ];
 const FIELD_KEYS = fields.map((field) => field.key);
 const DEFAULT_WIDTHS = {
-    code: 130, name: 200, typeName: 150, categoryName: 150, phone1: 140,
-    email: 200, responsibleName: 150, section: 110, isActive: 100,
+    id: 80, code: 130, name: 200, typeName: 130, phone1: 130, phone2: 130,
+    faxNumber: 110, email: 180, district: 120, city: 120, countryId: 90, country: 120,
+    paymentMethodId: 150, paymentMethodName: 150, paymentTermId: 150, paymentTermName: 150,
+    responsibleName: 140, taxNumber: 130, taxOffice: 150, address: 220, categoryName: 140,
+    section: 110, isActive: 100,
 };
 const emptyForm = {
     code: '', name: '', typeId: '', categoryId: '', paymentMethodId: '', paymentTermId: '',
     taxNumber: '', taxOffice: '', phone1: '', phone2: '', faxNumber: '', email: '',
-    address: '', country: '', city: '', district: '', responsibleName: '', section: '', isActive: true,
+    address: '', countryId: '', country: '', city: '', district: '', responsibleName: '', section: '', isActive: true,
 };
 const inputStyle = {
     display: 'block', width: '100%', boxSizing: 'border-box', marginTop: '5px', padding: '8px',
@@ -102,10 +119,8 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
 
     const filteredRows = useMemo(() => {
         const needle = filter.trim().toLocaleLowerCase('tr-TR');
-        return currents.filter((current) => !needle || [
-            current.code, current.name, current.type?.name, current.category?.name,
-            current.phone1, current.email, current.responsibleName, current.section,
-        ].some((value) => String(value || '').toLocaleLowerCase('tr-TR').includes(needle)));
+        return currents.filter((current) => !needle || fields.some((field) =>
+            String(field.value(current) ?? '').toLocaleLowerCase('tr-TR').includes(needle)));
     }, [currents, filter]);
     const sortedRows = useMemo(() => sortRows(filteredRows, sortConfig, (row, key) => {
         const field = fields.find((item) => item.key === key);
@@ -180,6 +195,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
             categoryId: form.categoryId ? Number(form.categoryId) : null,
             paymentMethodId: form.paymentMethodId ? Number(form.paymentMethodId) : null,
             paymentTermId: form.paymentTermId ? Number(form.paymentTermId) : null,
+            countryId: form.countryId ? Number(form.countryId) : null,
         };
         try {
             const response = await apiFetch(editingId ? `${API_URL}/${editingId}` : API_URL, {
@@ -218,6 +234,12 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
             <input type={type} maxLength={maxLength} value={form[key] || ''} onChange={(event) => updateForm(key, event.target.value)} style={inputStyle} />
         </label>
     );
+    const setReadOnly = (label, value) => (
+        <label key={label} style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+            {label}
+            <input readOnly value={value || ''} style={{ ...inputStyle, background: '#f8fafc' }} />
+        </label>
+    );
 
     if (isFilterView) {
         return (
@@ -227,7 +249,7 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
                 onClear={() => { setFilter(''); setPage(1); }}
             >
                 <label className="hys-page-filter-field">
-                    Cari kodu, adı, tipi, kategori, telefon, e-posta, sorumlu veya kısım
+                    Cari alanlarında ara
                     <input type="search" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }} />
                 </label>
             </PageFilterView>
@@ -297,23 +319,28 @@ function CurrentsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'Ctrl
                     <form onSubmit={save} style={{ width: 'min(900px, 96vw)', maxHeight: '94vh', overflowY: 'auto', padding: '22px', borderRadius: '10px', background: '#fff', boxShadow: '0 12px 40px #0003' }}>
                         <h2 style={{ margin: '0 0 16px', fontSize: '19px' }}>{editingId ? 'Cari Kartını Düzenle' : 'Yeni Cari Kartı'}</h2>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
-                            {setInput('code', 'Cari Kodu *', 40)}
-                            {setInput('name', 'Cari Adı *', 150)}
-                            {setSelect('typeId', 'Cari Tipi', 'type')}
-                            {setSelect('categoryId', 'Kategori', 'category')}
-                            {setSelect('paymentMethodId', 'Ödeme Şekli', 'payment-method')}
-                            {setSelect('paymentTermId', 'Ödeme Vadesi', 'payment-term')}
-                            {setInput('taxNumber', 'Vergi / T.C. No', 30)}
-                            {setInput('taxOffice', 'Vergi Dairesi', 100)}
-                            {setInput('phone1', 'Telefon 1', 40, 'tel')}
-                            {setInput('phone2', 'Telefon 2', 40, 'tel')}
-                            {setInput('faxNumber', 'Faks', 40, 'tel')}
-                            {setInput('email', 'E-posta', 254, 'email')}
-                            {setInput('responsibleName', 'Sorumlu', 150)}
-                            {setInput('section', 'Kısım', 100)}
-                            {setInput('country', 'Ülke', 100)}
-                            {setInput('city', 'Şehir', 100)}
+                            {editingId && setReadOnly('ID', form.id)}
+                            {setInput('code', 'KODU *', 40)}
+                            {setInput('name', 'TANIMI *', 150)}
+                            {setSelect('typeId', 'Cari Tip', 'type')}
+                            {setInput('phone1', 'Telefon No', 40, 'tel')}
+                            {setInput('phone2', 'Telefon No2', 40, 'tel')}
+                            {setInput('faxNumber', 'Fax', 40, 'tel')}
+                            {setInput('email', 'Mail Adresi', 254, 'email')}
                             {setInput('district', 'İlçe', 100)}
+                            {setInput('city', 'Şehir', 100)}
+                            {setInput('countryId', 'ÜlkeID', 10, 'number')}
+                            {setInput('country', 'Ülke', 100)}
+                            {setSelect('paymentMethodId', 'Ödeme Şekli Kodu', 'payment-method')}
+                            {setReadOnly('Ödeme Şekli', definitions.find((definition) => definition.kind === 'payment-method' && String(definition.id) === form.paymentMethodId)?.name || form.paymentMethodName)}
+                            {setSelect('paymentTermId', 'Ödeme Vadesi Kodu', 'payment-term')}
+                            {setReadOnly('Ödeme Vadesi', definitions.find((definition) => definition.kind === 'payment-term' && String(definition.id) === form.paymentTermId)?.name || form.paymentTermName)}
+                            {setInput('responsibleName', 'Aracı', 150)}
+                            {setInput('taxNumber', 'Vergi No', 30)}
+                            {setInput('taxOffice', 'Vergi Dairesi', 100)}
+                            {setInput('address', 'Adres', 500)}
+                            {setSelect('categoryId', 'Yetki Tip', 'category')}
+                            {setInput('section', 'Kısım', 100)}
                             <label style={{ gridColumn: '1 / -1', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
                                 Adres
                                 <textarea maxLength={500} rows={3} value={form.address || ''} onChange={(event) => updateForm('address', event.target.value)} style={{ ...inputStyle, resize: 'vertical' }} />
