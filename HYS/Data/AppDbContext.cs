@@ -605,6 +605,16 @@ namespace HYS.Data
                 .WithMany()
                 .HasForeignKey(definition => definition.ProjectId)
                 .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAssetDefinition>()
+                .HasOne(definition => definition.CategoryDefinition)
+                .WithMany()
+                .HasForeignKey(definition => definition.CategoryDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<FixedAssetDefinition>()
+                .HasOne(definition => definition.BrandDefinition)
+                .WithMany()
+                .HasForeignKey(definition => definition.BrandDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<FixedAsset>()
                 .HasOne(asset => asset.StatusDefinition)

@@ -122,8 +122,8 @@ public sealed class FixedAssetsController : ControllerBase
             .Where(definition => definition.Id == asset.TypeDefinitionId)
             .Select(definition => definition.Name)
             .FirstAsync(cancellationToken)).Trim();
-        asset.Brand = Clean(asset.Brand);
-        asset.Model = Clean(asset.Model);
+        asset.Brand = await ResolveDefinitionNameAsync(asset.BrandId, FixedAssetDefinitionKinds.Brand, asset.Brand, cancellationToken);
+        asset.Model = await ResolveDefinitionNameAsync(asset.ModelId, FixedAssetDefinitionKinds.Model, asset.Model, cancellationToken);
         asset.SerialNumber = Clean(asset.SerialNumber);
         CleanAssetDetails(asset);
         asset.Description = Clean(asset.Description);
@@ -171,8 +171,8 @@ public sealed class FixedAssetsController : ControllerBase
         asset.IsCirculatingAsset = updated.IsCirculatingAsset;
         asset.IsRentalAsset = updated.IsRentalAsset;
         asset.IsMainAsset = updated.IsMainAsset;
-        asset.Brand = Clean(updated.Brand);
-        asset.Model = Clean(updated.Model);
+        asset.Brand = await ResolveDefinitionNameAsync(updated.BrandId, FixedAssetDefinitionKinds.Brand, updated.Brand, cancellationToken);
+        asset.Model = await ResolveDefinitionNameAsync(updated.ModelId, FixedAssetDefinitionKinds.Model, updated.Model, cancellationToken);
         asset.SerialNumber = Clean(updated.SerialNumber);
         asset.CurrentId = updated.CurrentId;
         asset.PlateNumber = Clean(updated.PlateNumber);
@@ -251,6 +251,23 @@ public sealed class FixedAssetsController : ControllerBase
                     item.IsActive,
                 cancellationToken))
             return "Seçilen proje aktif değil veya bulunamadı.";
+        if (asset.BrandId is not null &&
+            !await _db.FixedAssetDefinitions.AnyAsync(
+                item => item.Id == asset.BrandId &&
+                    item.Kind == FixedAssetDefinitionKinds.Brand &&
+                    item.CategoryDefinitionId == asset.TypeDefinitionId &&
+                    item.IsActive,
+                cancellationToken))
+            return "Seçilen marka aktif değil veya varlık kategorisiyle eşleşmiyor.";
+        if (asset.ModelId is not null &&
+            (asset.BrandId is null ||
+             !await _db.FixedAssetDefinitions.AnyAsync(
+                 item => item.Id == asset.ModelId &&
+                     item.Kind == FixedAssetDefinitionKinds.Model &&
+                     item.BrandDefinitionId == asset.BrandId &&
+                     item.IsActive,
+                 cancellationToken)))
+            return "Seçilen model aktif değil veya seçilen markaya bağlı değil.";
         if (asset.CurrentId is not null &&
             !await _db.CurrentAccounts.AnyAsync(
                 current => current.Id == asset.CurrentId && current.IsActive,
@@ -262,6 +279,18 @@ public sealed class FixedAssetsController : ControllerBase
             return "Seçilen cari bulunamadı veya kullanım dışı.";
         return null;
     }
+
+    private async Task<string?> ResolveDefinitionNameAsync(
+        int? definitionId,
+        string kind,
+        string? fallback,
+        CancellationToken cancellationToken) =>
+        definitionId is null
+            ? Clean(fallback)
+            : await _db.FixedAssetDefinitions
+                .Where(definition => definition.Id == definitionId && definition.Kind == kind)
+                .Select(definition => definition.Name)
+                .FirstAsync(cancellationToken);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

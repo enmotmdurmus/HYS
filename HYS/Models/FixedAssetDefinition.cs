@@ -11,6 +11,8 @@ public static class FixedAssetDefinitionKinds
     public const string UsagePlace = "usage-place";
     public const string Operation = "operation";
     public const string Project = "project";
+    public const string Brand = "brand";
+    public const string Model = "model";
 
     public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -21,6 +23,8 @@ public static class FixedAssetDefinitionKinds
         [UsagePlace] = "Sarf Yeri",
         [Operation] = "İşletme",
         [Project] = "Proje",
+        [Brand] = "Marka",
+        [Model] = "Model",
     };
 }
 
@@ -40,6 +44,12 @@ public sealed class FixedAssetDefinition
     public int? ProjectId { get; set; }
     public FixedAssetDefinition? Project { get; set; }
 
+    public int? CategoryDefinitionId { get; set; }
+    public FixedAssetDefinition? CategoryDefinition { get; set; }
+
+    public int? BrandDefinitionId { get; set; }
+    public FixedAssetDefinition? BrandDefinition { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
@@ -49,4 +59,6 @@ public sealed record SaveFixedAssetDefinitionRequest(
     string? Code,
     string? Name,
     bool IsActive,
-    int? ProjectId = null);
+    int? ProjectId = null,
+    int? CategoryDefinitionId = null,
+    int? BrandDefinitionId = null);

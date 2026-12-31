@@ -5,7 +5,7 @@ import ListToolbarCount from '../components/ListToolbarCount';
 import { FIXED_ASSET_DEFINITION_SCREENS } from '../data/menuRegistry';
 
 const API_URL = 'https://localhost:7027/api/fixed-asset-definitions';
-const EMPTY_FORM = { code: '', name: '', isActive: true, projectId: '' };
+const EMPTY_FORM = { code: '', name: '', isActive: true, projectId: '', categoryDefinitionId: '', brandDefinitionId: '' };
 const INPUT_STYLE = { width: '100%', boxSizing: 'border-box', padding: '8px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#1e293b' };
 const BUTTON_STYLE = { padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff', color: '#334155', fontWeight: 600, cursor: 'pointer' };
 
@@ -45,9 +45,16 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
     const selected = rows.find((definition) => definition.id === selectedId) || null;
     const definitionScreen = FIXED_ASSET_DEFINITION_SCREENS.find((definitionKind) => definitionKind.kind === kind);
     const activeLabel = definitionScreen?.definitionLabel || definitionScreen?.label || 'Varlık Tanımı';
-    const pageTitle = ['operation', 'project'].includes(kind) ? definitionScreen?.label : `${activeLabel} Tanımları`;
+    const pageTitle = ['operation', 'project', 'brand', 'model'].includes(kind) ? definitionScreen?.label : `${activeLabel} Tanımları`;
     const showProjectColumn = kind === 'section';
+    const showCategoryColumn = kind === 'brand';
+    const showBrandColumn = kind === 'model';
+    const parentKind = showCategoryColumn ? 'type' : showBrandColumn ? 'brand' : null;
+    const parentField = showCategoryColumn ? 'categoryDefinitionId' : 'brandDefinitionId';
+    const parentLabel = showCategoryColumn ? 'Kategori' : 'Marka';
     const projectOptions = definitions.filter((definition) => definition.kind === 'project' && definition.isActive);
+    const parentOptions = definitions.filter((definition) => definition.kind === parentKind && definition.isActive);
+    const hasRelationColumn = showProjectColumn || showCategoryColumn || showBrandColumn;
 
     const openNew = () => {
         setEditingId(null);
@@ -64,6 +71,8 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
             name: definition.name,
             isActive: definition.isActive,
             projectId: definition.projectId ? String(definition.projectId) : '',
+            categoryDefinitionId: definition.categoryDefinitionId ? String(definition.categoryDefinitionId) : '',
+            brandDefinitionId: definition.brandDefinitionId ? String(definition.brandDefinitionId) : '',
         });
         setError('');
         setMessage('');
@@ -83,6 +92,8 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                     ...form,
                     kind,
                     projectId: showProjectColumn && form.projectId ? Number(form.projectId) : null,
+                    categoryDefinitionId: showCategoryColumn && form.categoryDefinitionId ? Number(form.categoryDefinitionId) : null,
+                    brandDefinitionId: showBrandColumn && form.brandDefinitionId ? Number(form.brandDefinitionId) : null,
                 }),
             });
             if (!response.ok) throw new Error(await readApiError(response, 'Varlık tanımı kaydedilemedi.'));
@@ -115,13 +126,13 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                             <th style={{ padding: '10px' }}>ID</th>
                             <th style={{ padding: '10px' }}>Kod</th>
                             <th style={{ padding: '10px' }}>Tanım</th>
-                            {showProjectColumn && <th style={{ padding: '10px' }}>Proje</th>}
+                            {hasRelationColumn && <th style={{ padding: '10px' }}>{showProjectColumn ? 'Proje' : parentLabel}</th>}
                             <th style={{ padding: '10px' }}>Durum</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {loading ? <tr><td colSpan={showProjectColumn ? 5 : 4} style={{ padding: '20px' }}>Varlık tanımları yükleniyor…</td></tr> : rows.length === 0 ? (
-                            <tr><td colSpan={showProjectColumn ? 5 : 4} style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>{activeLabel} listesinde kayıt yok.</td></tr>
+                        {loading ? <tr><td colSpan={hasRelationColumn ? 5 : 4} style={{ padding: '20px' }}>Varlık tanımları yükleniyor…</td></tr> : rows.length === 0 ? (
+                            <tr><td colSpan={hasRelationColumn ? 5 : 4} style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>{activeLabel} listesinde kayıt yok.</td></tr>
                         ) : rows.map((definition) => (
                             <tr
                                 key={definition.id}
@@ -132,7 +143,7 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                                 <td style={{ padding: '9px 10px' }}>{definition.id}</td>
                                 <td style={{ padding: '9px 10px' }}>{definition.code}</td>
                                 <td style={{ padding: '9px 10px' }}>{definition.name}</td>
-                                {showProjectColumn && <td style={{ padding: '9px 10px' }}>{definition.project?.name || '-'}</td>}
+                                {hasRelationColumn && <td style={{ padding: '9px 10px' }}>{showProjectColumn ? definition.project?.name || '-' : showCategoryColumn ? definition.categoryDefinition?.name || '-' : definition.brandDefinition?.name || '-'}</td>}
                                 <td style={{ padding: '9px 10px', color: definition.isActive ? '#166534' : '#991b1b' }}>{definition.isActive ? 'Aktif' : 'Pasif'}</td>
                             </tr>
                         ))}
@@ -151,6 +162,15 @@ function FixedAssetDefinitionsPage({ kind = FIXED_ASSET_DEFINITION_SCREENS[0].ki
                                 <select value={form.projectId} onChange={(event) => setForm((current) => ({ ...current, projectId: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
                                     <option value="">Proje seçilmedi</option>
                                     {projectOptions.map((project) => <option key={project.id} value={project.id}>{project.code} - {project.name}</option>)}
+                                </select>
+                            </label>
+                        )}
+                        {parentKind && (
+                            <label style={{ display: 'block', marginBottom: '12px', fontSize: '13px', fontWeight: 600 }}>
+                                {parentLabel}
+                                <select required value={form[parentField]} onChange={(event) => setForm((current) => ({ ...current, [parentField]: event.target.value }))} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                                    <option value="">{parentLabel} seçin</option>
+                                    {parentOptions.map((parent) => <option key={parent.id} value={parent.id}>{parent.code} - {parent.name}</option>)}
                                 </select>
                             </label>
                         )}

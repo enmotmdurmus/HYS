@@ -255,7 +255,7 @@
     "steps": [
       "Varlık Yönetimi → Varlık Listesi ekranını açın.",
       "Ekle ile kart oluşturun. Varlık kodu, tanım ve durum/tür/grup/kısım/sarf yeri/işletme seçimleri zorunludur; proje seçimi isteğe bağlıdır ve kod tekil olmalıdır.",
-      "Kapı No, Araç Sahibi/Sahip ID, Kategori, Marka/MarkaID, Model/ModelID, Renk/RenkID, Şase No, Motor No, Sorumlu ve Telefon alanları kartta bulunur.",
+      "Kapı No, Araç Sahibi/Sahip ID, Kategori, Marka/MarkaID, Model/ModelID, Renk/RenkID, Şase No, Motor No, Sorumlu ve Telefon alanları kartta bulunur. Marka kategoriye, model seçilen markaya bağlıdır.",
       "Araç Sahibi alanından varlığın bağlı olduğu cariyi seçebilirsiniz.",
       "Bakım gerektiren varlıkları ilgili kutuyla işaretleyin; yalnızca bu varlıklar İş Emri seçiminde görünür. Cari sahibi seçmek için Cari görüntüleme izni gerekir.",
       "Başlığa tıklayarak sıralayın, Shift+tıklama ile ek sıralama ölçütü ekleyin. Başlığı sürükleyerek sütun sırasını ve gruplanacak alanı değiştirebilirsiniz.",
@@ -354,6 +354,32 @@
       "Varlık Yönetimi → Tanımlar → Proje Listesi ekranını açın.",
       "Yeni tanımda Kod, Tanım ve Aktif alanlarını doldurun; mevcut tanımı düzenlemek için satırı seçip Düzenle'yi kullanın.",
       "Varlık Listesi kartında proje seçimi isteğe bağlıdır ve yalnızca aktif proje tanımları seçilebilir."
+    ]
+  },
+  {
+    "id": "fixed-asset-brand-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Marka Listesi",
+    "screenId": "fixed-asset-brand-definitions",
+    "keywords": ["marka", "marka listesi", "varlık markası"],
+    "summary": "Varlık kategorilerine bağlı marka kayıtlarını yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Marka Listesi ekranını açın.",
+      "Marka eklerken Kod, Tanım ve Aktif alanlarını doldurup aktif bir kategori seçin.",
+      "Varlık kartında marka seçenekleri seçilen kategoriye göre süzülür."
+    ]
+  },
+  {
+    "id": "fixed-asset-model-definitions",
+    "category": "Varlık yönetimi",
+    "title": "Model Listesi",
+    "screenId": "fixed-asset-model-definitions",
+    "keywords": ["model", "model listesi", "marka modeli"],
+    "summary": "Markalara bağlı model kayıtlarını yönetin.",
+    "steps": [
+      "Varlık Yönetimi → Tanımlar → Model Listesi ekranını açın.",
+      "Model eklerken Kod, Tanım ve Aktif alanlarını doldurup aktif bir marka seçin.",
+      "Varlık kartında model seçenekleri seçilen markaya göre süzülür."
     ]
   },
   {

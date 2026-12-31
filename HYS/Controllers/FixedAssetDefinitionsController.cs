@@ -14,6 +14,8 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         await db.FixedAssetDefinitions
             .AsNoTracking()
             .Include(definition => definition.Project)
+            .Include(definition => definition.CategoryDefinition)
+            .Include(definition => definition.BrandDefinition)
             .OrderBy(definition => definition.Kind)
             .ThenBy(definition => definition.Code)
             .ToListAsync(cancellationToken);
@@ -25,7 +27,7 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
     {
         var (kind, code, name, error) = Validate(request);
         if (error is not null) return BadRequest(error);
-        error = await ValidateProjectAssociationAsync(kind!, request.ProjectId, cancellationToken);
+        error = await ValidateAssociationsAsync(kind!, request, cancellationToken);
         if (error is not null) return BadRequest(error);
         if (await db.FixedAssetDefinitions.AnyAsync(
                 definition => definition.Kind == kind && definition.Code == code,
@@ -38,6 +40,8 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
             Code = code!,
             Name = name!,
             ProjectId = request.ProjectId,
+            CategoryDefinitionId = request.CategoryDefinitionId,
+            BrandDefinitionId = request.BrandDefinitionId,
             IsActive = request.IsActive,
         };
         db.FixedAssetDefinitions.Add(definition);
@@ -57,7 +61,7 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         var (kind, code, name, error) = Validate(request);
         if (error is not null) return BadRequest(error);
         if (kind != definition.Kind) return BadRequest("Tanım türü değiştirilemez.");
-        error = await ValidateProjectAssociationAsync(kind!, request.ProjectId, cancellationToken);
+        error = await ValidateAssociationsAsync(kind!, request, cancellationToken);
         if (error is not null) return BadRequest(error);
         if (await db.FixedAssetDefinitions.AnyAsync(
                 item => item.Kind == kind && item.Code == code && item.Id != id,
@@ -67,6 +71,8 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         definition.Code = code!;
         definition.Name = name!;
         definition.ProjectId = request.ProjectId;
+        definition.CategoryDefinitionId = request.CategoryDefinitionId;
+        definition.BrandDefinitionId = request.BrandDefinitionId;
         definition.IsActive = request.IsActive;
         await db.SaveChangesAsync(cancellationToken);
         return Ok(definition);
@@ -87,20 +93,43 @@ public sealed class FixedAssetDefinitionsController(AppDbContext db) : Controlle
         return (kind, code, name, null);
     }
 
-    private async Task<string?> ValidateProjectAssociationAsync(
+    private async Task<string?> ValidateAssociationsAsync(
         string kind,
-        int? projectId,
+        SaveFixedAssetDefinitionRequest request,
         CancellationToken cancellationToken)
     {
-        if (kind != FixedAssetDefinitionKinds.Section && projectId is not null)
+        if (kind != FixedAssetDefinitionKinds.Section && request.ProjectId is not null)
             return "Yalnızca kısım tanımlarına proje bağlanabilir.";
-        if (projectId is not null &&
+        if (request.ProjectId is not null &&
             !await db.FixedAssetDefinitions.AnyAsync(
-                definition => definition.Id == projectId &&
+                definition => definition.Id == request.ProjectId &&
                     definition.Kind == FixedAssetDefinitionKinds.Project &&
                     definition.IsActive,
                 cancellationToken))
             return "Seçilen proje aktif değil veya bulunamadı.";
+
+        if (kind != FixedAssetDefinitionKinds.Brand && request.CategoryDefinitionId is not null)
+            return "Yalnızca marka tanımlarına kategori bağlanabilir.";
+        if (kind == FixedAssetDefinitionKinds.Brand &&
+            (request.CategoryDefinitionId is null ||
+             !await db.FixedAssetDefinitions.AnyAsync(
+                 definition => definition.Id == request.CategoryDefinitionId &&
+                     definition.Kind == FixedAssetDefinitionKinds.Type &&
+                     definition.IsActive,
+                 cancellationToken)))
+            return "Marka için aktif bir kategori seçin.";
+
+        if (kind != FixedAssetDefinitionKinds.Model && request.BrandDefinitionId is not null)
+            return "Yalnızca model tanımlarına marka bağlanabilir.";
+        if (kind == FixedAssetDefinitionKinds.Model &&
+            (request.BrandDefinitionId is null ||
+             !await db.FixedAssetDefinitions.AnyAsync(
+                 definition => definition.Id == request.BrandDefinitionId &&
+                     definition.Kind == FixedAssetDefinitionKinds.Brand &&
+                     definition.IsActive,
+                 cancellationToken)))
+            return "Model için aktif bir marka seçin.";
+
         return null;
     }
 }

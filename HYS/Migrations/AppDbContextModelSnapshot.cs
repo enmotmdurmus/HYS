@@ -1188,6 +1188,12 @@ namespace HYS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BrandDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CategoryDefinitionId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1213,6 +1219,10 @@ namespace HYS.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BrandDefinitionId");
+
+                    b.HasIndex("CategoryDefinitionId");
 
                     b.HasIndex("ProjectId");
 
@@ -2684,10 +2694,24 @@ namespace HYS.Migrations
 
             modelBuilder.Entity("HYS.Models.FixedAssetDefinition", b =>
                 {
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "BrandDefinition")
+                        .WithMany()
+                        .HasForeignKey("BrandDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HYS.Models.FixedAssetDefinition", "CategoryDefinition")
+                        .WithMany()
+                        .HasForeignKey("CategoryDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("HYS.Models.FixedAssetDefinition", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BrandDefinition");
+
+                    b.Navigation("CategoryDefinition");
 
                     b.Navigation("Project");
                 });

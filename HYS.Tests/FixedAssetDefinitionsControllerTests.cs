@@ -80,6 +80,45 @@ public sealed class FixedAssetDefinitionsControllerTests
         Assert.AreEqual(projectId, section.ProjectId);
     }
 
+    [TestMethod]
+    public async Task BrandsRequireAnActiveCategoryAndModelsRequireAnActiveBrand()
+    {
+        await using var connection = await CreateDatabaseAsync();
+        await using var db = CreateContext(connection);
+        var controller = new FixedAssetDefinitionsController(db);
+        var category = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("type", "C1", "Araç", true),
+            CancellationToken.None);
+        Assert.IsInstanceOfType(category.Result, typeof(CreatedAtActionResult));
+        var categoryId = await db.FixedAssetDefinitions
+            .Where(definition => definition.Kind == "type")
+            .Select(definition => definition.Id)
+            .SingleAsync();
+
+        var invalidBrand = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("brand", "B0", "Marka", true),
+            CancellationToken.None);
+        var brand = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("brand", "B1", "Marka", true, null, categoryId),
+            CancellationToken.None);
+        Assert.IsInstanceOfType(brand.Result, typeof(CreatedAtActionResult));
+        var brandId = await db.FixedAssetDefinitions
+            .Where(definition => definition.Kind == "brand")
+            .Select(definition => definition.Id)
+            .SingleAsync();
+
+        var invalidModel = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("model", "M0", "Model", true),
+            CancellationToken.None);
+        var model = await controller.Create(
+            new SaveFixedAssetDefinitionRequest("model", "M1", "Model", true, null, null, brandId),
+            CancellationToken.None);
+
+        Assert.IsInstanceOfType(invalidBrand.Result, typeof(BadRequestObjectResult));
+        Assert.IsInstanceOfType(invalidModel.Result, typeof(BadRequestObjectResult));
+        Assert.IsInstanceOfType(model.Result, typeof(CreatedAtActionResult));
+    }
+
     private static AppDbContext CreateContext(SqliteConnection connection) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
 
@@ -95,6 +134,8 @@ public sealed class FixedAssetDefinitionsControllerTests
                 Code TEXT NOT NULL,
                 Name TEXT NOT NULL,
                 ProjectId INTEGER NULL,
+                CategoryDefinitionId INTEGER NULL,
+                BrandDefinitionId INTEGER NULL,
                 IsActive INTEGER NOT NULL,
                 CreatedAtUtc TEXT NOT NULL
             );

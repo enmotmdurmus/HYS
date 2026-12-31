@@ -98,6 +98,8 @@ test('Finance and Sistem remain registered with their submenu entries', () => {
         'usage-place',
         'operation',
         'project',
+        'brand',
+        'model',
     ]);
     assert.deepEqual(
         FIXED_ASSET_DEFINITION_SCREENS.map((screen) => getMenuScreens().find((item) => item.id === screen.id)?.label),

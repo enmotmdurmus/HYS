@@ -24,6 +24,8 @@ test('Asset cards expose the screenshot fields and use definition catalogs', () 
     }
     assert.match(source, /api\/fixed-asset-definitions/);
     assert.match(source, /definitions\.filter\(\(definition\) => definition\.kind === kind\)/);
+    assert.match(source, /Number\(definition\.categoryDefinitionId\) === Number\(form\.typeDefinitionId\)/);
+    assert.match(source, /Number\(definition\.brandDefinitionId\) === Number\(form\.brandId\)/);
 });
 
 test('Each asset definition screen uses the standard fields without internal tabs', () => {
@@ -40,6 +42,10 @@ test('Each asset definition screen uses the standard fields without internal tab
     assert.match(source, /const showProjectColumn = kind === 'section'/);
     assert.match(source, /definition\.kind === 'project' && definition\.isActive/);
     assert.match(source, /Proje seçilmedi/);
+    assert.match(source, /const showCategoryColumn = kind === 'brand'/);
+    assert.match(source, /const showBrandColumn = kind === 'model'/);
+    assert.match(source, /categoryDefinitionId: showCategoryColumn/);
+    assert.match(source, /brandDefinitionId: showBrandColumn/);
 });
 
 test('Current cards expose the requested fields and submit country IDs as numbers', () => {

@@ -193,12 +193,24 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     const openEdit = (asset) => {
         if (!hasPermission('fixed-assets.update')) return;
         setEditingId(asset.id);
+        const selectedBrand = definitions.find((definition) =>
+            definition.kind === 'brand' &&
+            definition.id === asset.brandId &&
+            definition.categoryDefinitionId === asset.typeDefinitionId &&
+            definition.name === asset.brand);
+        const selectedModel = selectedBrand && definitions.find((definition) =>
+            definition.kind === 'model' &&
+            definition.id === asset.modelId &&
+            definition.brandDefinitionId === asset.brandId &&
+            definition.name === asset.model);
         setForm({
             ...EMPTY,
             ...asset,
             currentId: asset.currentId ? String(asset.currentId) : '',
-            brandId: asset.brandId ? String(asset.brandId) : '',
-            modelId: asset.modelId ? String(asset.modelId) : '',
+            brandId: selectedBrand ? String(asset.brandId) : '',
+            brand: selectedBrand?.name || asset.brand || '',
+            modelId: selectedModel ? String(asset.modelId) : '',
+            model: selectedModel?.name || asset.model || '',
             colorId: asset.colorId ? String(asset.colorId) : '',
             statusDefinitionId: asset.statusDefinitionId ? String(asset.statusDefinitionId) : '',
             typeDefinitionId: asset.typeDefinitionId ? String(asset.typeDefinitionId) : '',
@@ -273,6 +285,12 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
     if (form.currentId && !ownerOptions.some((current) => String(current.id) === form.currentId)) {
         ownerOptions.push({ id: Number(form.currentId), code: '', name: form.ownerName || 'Pasif cari', isActive: false });
     }
+    const brandOptions = definitions.filter((definition) =>
+        definition.kind === 'brand' &&
+        Number(definition.categoryDefinitionId) === Number(form.typeDefinitionId));
+    const modelOptions = definitions.filter((definition) =>
+        definition.kind === 'model' &&
+        Number(definition.brandDefinitionId) === Number(form.brandId));
     const renderTextField = (key, label, required = false, maxLength = 200, type = 'text') => (
         <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
             {label}{required && <span style={{ color: '#dc2626' }}> *</span>}
@@ -289,6 +307,7 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                     ...current,
                     [key]: value,
                     ...(key === 'typeDefinitionId' ? { category: definition?.name || '' } : {}),
+                    ...(key === 'typeDefinitionId' ? { brandId: '', brand: '', modelId: '', model: '' } : {}),
                 }));
             }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
                 <option value="">{required ? 'Seçin' : 'Seçilmedi'}</option>
@@ -299,6 +318,34 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                 ))}
             </select>
         </label>
+    );
+    const renderCatalogDefinitionField = (key, nameKey, label, options, disabled, idLabel) => (
+        <div key={key}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                {label}
+                <select disabled={disabled} value={form[key]} onChange={(event) => {
+                    const value = event.target.value;
+                    const definition = options.find((item) => String(item.id) === value);
+                    setForm((current) => ({
+                        ...current,
+                        [key]: value,
+                        [nameKey]: definition?.name || '',
+                        ...(key === 'brandId' ? { modelId: '', model: '' } : {}),
+                    }));
+                }} style={{ ...INPUT_STYLE, marginTop: '5px', fontWeight: 400 }}>
+                    <option value="">Seçilmedi</option>
+                    {options.map((definition) => (
+                        <option key={definition.id} value={definition.id} disabled={!definition.isActive}>
+                            {definition.code} · {definition.name}{definition.isActive ? '' : ' (Pasif)'}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label style={{ display: 'block', marginTop: '8px', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                {idLabel}
+                <input readOnly value={form[key] || ''} style={{ ...INPUT_STYLE, marginTop: '5px', background: '#f8fafc', fontWeight: 400 }} />
+            </label>
+        </div>
     );
     const renderAmountField = (key, label, currencyKey) => (
         <label key={key} style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
@@ -436,10 +483,8 @@ function FixedAssetsPage({ shortcutMap = { NEW_RECORD: 'Ctrl+N', EDIT_RECORD: 'C
                                 <input readOnly value={form.currentId || ''} style={{ ...INPUT_STYLE, marginTop: '5px', background: '#f8fafc', fontWeight: 400 }} />
                             </label>
                             {renderTextField('address', 'Adres', false, 200)}
-                            {renderTextField('brandId', 'MarkaID', false, 10, 'number')}
-                            {renderTextField('brand', 'Marka', false, 100)}
-                            {renderTextField('modelId', 'ModelID', false, 10, 'number')}
-                            {renderTextField('model', 'Model', false, 100)}
+                            {renderCatalogDefinitionField('brandId', 'brand', 'Marka', brandOptions, !form.typeDefinitionId, 'MarkaID')}
+                            {renderCatalogDefinitionField('modelId', 'model', 'Model', modelOptions, !form.brandId, 'ModelID')}
                             {renderTextField('expenseCenter', 'Gider Merkezi', false, 100)}
                             {renderTextField('serialNumber', 'Seri No', false, 100)}
                             {renderTextField('barcodeCode', 'Barkod Kodu', false, 100)}
