@@ -48,6 +48,10 @@ export const MATERIAL_DEFINITION_SCREENS = [
     { id: 'material-unit-prices', label: '13 Malzeme Birim Fiyat Listesi', permission: 'items.menu', ready: true, favorite: true, aliases: ['malzeme birim fiyat', 'birim fiyat listesi'] },
 ];
 
+export const MATERIAL_SPECIAL_CODE_SCREEN = MATERIAL_DEFINITION_SCREENS.find(
+    (screen) => screen.id === 'material-special-codes'
+);
+
 export const MATERIAL_REPORT_SCREENS = [
     { id: 'material-reports', label: 'Malzeme Raporları', permission: 'items.menu', ready: false, phase: 'Planlandı', aliases: ['malzeme raporu', 'malzeme raporları'] },
 ];
@@ -73,11 +77,14 @@ export const MENU_TREE = [
         children: [
             { id: 'items', label: 'Malzeme Listesi', icon: '📋', permission: 'items.menu', ready: true, favorite: true, aliases: ['malzeme kartları', 'malzemeler', 'stok kartları'] },
             { id: 'stock-movements', label: 'Malzeme Hareket Listesi', icon: '🔄', permission: 'stock-movements.menu', ready: true, favorite: true, aliases: ['stok hareketleri', 'hareket fişleri'] },
+            { ...MATERIAL_SPECIAL_CODE_SCREEN, icon: '🏷' },
             {
                 key: 'malzeme-tanimlar',
                 label: 'Tanımlar',
                 icon: '📁',
-                screens: MATERIAL_DEFINITION_SCREENS.map((screen) => ({ ...screen, favorite: screen.ready ? true : false })),
+                screens: MATERIAL_DEFINITION_SCREENS
+                    .filter((screen) => screen.id !== MATERIAL_SPECIAL_CODE_SCREEN.id)
+                    .map((screen) => ({ ...screen, favorite: screen.ready ? true : false })),
             },
             {
                 key: 'malzeme-raporlar',
